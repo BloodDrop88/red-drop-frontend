@@ -1,0 +1,126 @@
+import { useEffect, useState, type ComponentType } from 'react'
+import { Link, NavLink } from 'react-router-dom'
+import { cn } from '../../lib/format'
+import { IconBuilding, IconClipboard, IconClose, IconHome, IconMenu, IconUser } from '../icons'
+
+const NAV_ITEMS: { to: string; label: string; icon: ComponentType<{ size?: number }> }[] = [
+  { to: '/', label: 'Home', icon: IconHome },
+  { to: '/requests', label: 'Requests', icon: IconClipboard },
+  { to: '/blood-banks', label: 'Blood banks', icon: IconBuilding },
+  { to: '/profile', label: 'Profile', icon: IconUser },
+]
+
+function Logo({ small = false }: { small?: boolean }) {
+  return (
+    <Link to="/" className="flex items-center gap-2">
+      {/* TODO: swap public/logo.svg for the real logo asset. */}
+      <img src="/logo.svg" alt="Red Drop logo" className={small ? 'h-6 w-auto' : 'h-10 w-auto'} />
+      <span className={cn('font-display font-bold text-brand', small ? 'text-[15px]' : 'text-base')}>
+        Red Drop
+      </span>
+    </Link>
+  )
+}
+
+export function AppHeader() {
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  return (
+    <>
+      <header className="shrink-0 border-b border-line">
+        <div className="mx-auto flex w-full max-w-[480px] items-center justify-between px-5 py-3.5 nav:max-w-[1100px]">
+          <Logo />
+
+          {/* ≥860px: links sit inline in the header. */}
+          <nav className="hidden nav:flex" aria-label="Main">
+            {NAV_ITEMS.map(({ to, label }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === '/'}
+                className={({ isActive }) =>
+                  cn(
+                    'rounded-[10px] px-3.5 py-2 text-sm',
+                    isActive ? 'font-semibold text-brand' : 'font-medium text-ink',
+                  )
+                }
+              >
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <button
+            type="button"
+            aria-label="Menu"
+            aria-expanded={open}
+            aria-controls="nav-drawer"
+            onClick={() => setOpen(true)}
+            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink nav:hidden"
+          >
+            <IconMenu />
+          </button>
+        </div>
+      </header>
+
+      {/* <860px: drawer slides in from the right over a dimmed backdrop. */}
+      <div
+        aria-hidden="true"
+        onClick={() => setOpen(false)}
+        className={cn(
+          'fixed inset-0 z-40 transition-colors duration-250 nav:hidden',
+          open ? 'pointer-events-auto bg-black/35' : 'pointer-events-none bg-black/0',
+        )}
+      />
+      <div
+        id="nav-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu"
+        inert={!open}
+        className={cn(
+          'fixed top-0 right-0 z-50 flex h-full w-[78%] max-w-[300px] flex-col bg-surface transition-transform duration-250 nav:hidden',
+          open ? 'translate-x-0 shadow-[-2px_0_24px_rgba(0,0,0,0.15)]' : 'translate-x-full',
+        )}
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
+          <Logo small />
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setOpen(false)}
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-tint text-ink"
+          >
+            <IconClose size={16} />
+          </button>
+        </div>
+        <nav className="flex flex-col overflow-y-auto py-2" aria-label="Main">
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              onClick={() => setOpen(false)}
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-3 px-5 py-3.5 text-sm',
+                  isActive ? 'font-semibold text-brand' : 'font-medium text-ink',
+                )
+              }
+            >
+              <Icon size={18} />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+    </>
+  )
+}
