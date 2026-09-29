@@ -15,3 +15,11 @@ export function timeAgo(iso: string, now = Date.now()) {
 export function formatDistance(km?: number) {
   return km === undefined ? null : `${km.toFixed(1)} km`
 }
+
+export function formatDate(d: Date) {
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+export function formatTime(iso: string) {
+  return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+}

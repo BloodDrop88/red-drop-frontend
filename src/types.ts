@@ -38,7 +38,15 @@ export interface DonorProfile {
   lastDonation?: string
 }
 
-export type RequestStatus = 'pending_review' | 'verified' | 'responding' | 'fulfilled'
+// Matches docs/api.md's requestStatus enum exactly (the frontend never invents API shapes).
+export type RequestStatus =
+  | 'pending'
+  | 'verified'
+  | 'responding'
+  | 'fulfilled'
+  | 'rejected'
+  | 'cancelled'
+  | 'expired'
 
 export interface BloodRequest {
   id: string
@@ -53,4 +61,46 @@ export interface BloodRequest {
   createdAt: string
   // Distance from the viewer; the backend will compute this per user.
   distanceKm?: number
+}
+
+// Matches docs/api.md's responseStatus enum (a subset the frontend currently uses: no `noshow`/`void` yet).
+export type ResponseStatus = 'awaiting' | 'confirmed' | 'withdrawn'
+
+export interface DonorResponse {
+  id: string
+  requestId: string
+  donorId: string
+  donorName: string
+  bloodType: BloodType
+  status: ResponseStatus
+  respondedAt: string
+}
+
+export interface BloodBank {
+  id: string
+  name: string
+  address: string
+  distanceKm: number
+  openNow: boolean
+  hoursLabel: string
+  // On Red Drop: staff there confirm walk-in donations so they count.
+  // Otherwise it's a locator-only listing (docs/domain-rules.md).
+  partner: boolean
+  // Which organization's staff resolve walk-ins here (matches OrgMembership.orgId).
+  orgId?: string
+}
+
+// Matches docs/api.md's walkInStatus enum.
+export type WalkInStatus = 'going' | 'here' | 'donated' | 'ineligible' | 'noshow' | 'expired'
+
+export interface WalkIn {
+  id: string
+  bloodBankId: string
+  bloodBankName: string
+  donorId: string
+  donorName: string
+  bloodType: BloodType
+  status: WalkInStatus
+  createdAt: string
+  resolvedBy?: string
 }

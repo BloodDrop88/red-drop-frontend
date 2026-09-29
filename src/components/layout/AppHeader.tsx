@@ -2,11 +2,19 @@ import { useEffect, useState, type ComponentType } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { cn } from '../../lib/format'
 import { IconBuilding, IconClipboard, IconClose, IconHome, IconMenu, IconUser } from '../icons'
+import { useAuthStore } from '../../stores/authStore'
 
-const NAV_ITEMS: { to: string; label: string; icon: ComponentType<{ size?: number }> }[] = [
+const DONOR_NAV_ITEMS: { to: string; label: string; icon: ComponentType<{ size?: number }> }[] = [
   { to: '/', label: 'Home', icon: IconHome },
   { to: '/requests', label: 'Requests', icon: IconClipboard },
   { to: '/blood-banks', label: 'Blood banks', icon: IconBuilding },
+  { to: '/profile', label: 'Profile', icon: IconUser },
+]
+
+// Admins don't browse the open feed or blood banks — those links would be
+// dead ends (RequestNew/Requests redirect admins straight back to Home).
+const ADMIN_NAV_ITEMS: { to: string; label: string; icon: ComponentType<{ size?: number }> }[] = [
+  { to: '/', label: 'Dashboard', icon: IconHome },
   { to: '/profile', label: 'Profile', icon: IconUser },
 ]
 
@@ -24,6 +32,11 @@ function Logo({ small = false }: { small?: boolean }) {
 
 export function AppHeader() {
   const [open, setOpen] = useState(false)
+  const user = useAuthStore((s) => s.user)
+  const membership = user?.memberships.find((m) => m.status === 'active')
+  // design-system.md: "Persona pills next to the logo for hospital staff and admin views."
+  const personaLabel = user?.role === 'admin' ? 'Admin' : membership ? membership.orgName : null
+  const navItems = user?.role === 'admin' ? ADMIN_NAV_ITEMS : DONOR_NAV_ITEMS
 
   useEffect(() => {
     if (!open) return
@@ -36,11 +49,18 @@ export function AppHeader() {
     <>
       <header className="shrink-0 border-b border-line">
         <div className="mx-auto flex w-full max-w-[480px] items-center justify-between px-5 py-3.5 nav:max-w-[1100px]">
-          <Logo />
+          <div className="flex items-center gap-2.5">
+            <Logo />
+            {personaLabel && (
+              <span className="rounded-full bg-neutral-tint px-2.5 py-1 text-[11px] font-semibold text-ink">
+                {personaLabel}
+              </span>
+            )}
+          </div>
 
           {/* ≥860px: links sit inline in the header. */}
           <nav className="hidden nav:flex" aria-label="Main">
-            {NAV_ITEMS.map(({ to, label }) => (
+            {navItems.map(({ to, label }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -102,7 +122,7 @@ export function AppHeader() {
           </button>
         </div>
         <nav className="flex flex-col overflow-y-auto py-2" aria-label="Main">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}

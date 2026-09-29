@@ -1,0 +1,291 @@
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { IconChevronLeft, IconFile } from '../components/icons'
+import { Note } from '../components/ui/Note'
+import { StatusTag } from '../components/ui/StatusTag'
+import { BloodTypeAvatar } from '../components/ui/BloodTypeAvatar'
+import { RequestTimeline } from '../components/requests/RequestTimeline'
+import { canDonate, isEligible, nextEligibleDate } from '../lib/blood'
+import { formatDate, timeAgo } from '../lib/format'
+import { useAuthStore } from '../stores/authStore'
+import { useDonorStore } from '../stores/donorStore'
+import { isOpen, useRequestStore } from '../stores/requestStore'
+import { activeResponseFor, responsesForRequest, useResponseStore } from '../stores/responseStore'
+
+export default function RequestDetail() {
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const user = useAuthStore((s) => s.user)
+  const donor = useDonorStore((s) => s.profile)
+  const requests = useRequestStore((s) => s.requests)
+  const setStatus = useRequestStore((s) => s.setStatus)
+  const responses = useResponseStore((s) => s.responses)
+  const respond = useResponseStore((s) => s.respond)
+  const withdraw = useResponseStore((s) => s.withdraw)
+  const confirm = useResponseStore((s) => s.confirm)
+
+  const request = requests.find((r) => r.id === id)
+  if (!request || !user) {
+    return (
+      <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col items-center justify-center gap-2 px-5 text-center">
+        <p className="text-sm font-semibold">Request not found</p>
+        <Link to="/requests" className="text-sm font-semibold text-brand">
+          Back to requests
+        </Link>
+      </main>
+    )
+  }
+
+  const isMine = request.requesterId === user.id
+  const isAdmin = user.role === 'admin'
+  const myResponse = donor ? activeResponseFor(responses, request.id, user.id) : undefined
+  const requestResponses = responsesForRequest(responses, request.id).filter((r) => r.status !== 'withdrawn')
+
+  return (
+    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[22px] px-5 pt-7 pb-10">
+      <div className="flex items-center gap-3.5">
+        <button
+          type="button"
+          aria-label="Back"
+          onClick={() => navigate(-1)}
+          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
+        >
+          <IconChevronLeft size={20} />
+        </button>
+        <h1 className="font-display text-lg font-semibold">Request details</h1>
+      </div>
+
+      <div className="rounded-2xl border border-line bg-surface p-3.5">
+        <RequestTimeline request={request} />
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+        <div className="flex items-center gap-3 border-b border-line p-3.5">
+          <BloodTypeAvatar bloodType={request.bloodType} tone={request.urgency === 'normal' ? 'neutral' : 'brand'} />
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-semibold">{request.hospital}</div>
+            <div className="mt-0.5 text-xs text-soft">
+              {request.units} unit{request.units > 1 ? 's' : ''} needed, {request.urgency}, posted{' '}
+              {timeAgo(request.createdAt)}
+            </div>
+          </div>
+          <StatusTag status={request.status} />
+        </div>
+        {request.notes && (
+          <div className="border-b border-line p-3.5">
+            <div className="text-xs font-semibold text-soft">Notes</div>
+            <div className="mt-1 text-sm">{request.notes}</div>
+          </div>
+        )}
+        {request.documentName && (
+          <div className="flex items-center gap-2.5 p-3.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-neutral-tint">
+              <IconFile size={16} />
+            </span>
+            <span className="flex-1 truncate text-sm font-medium">{request.documentName}</span>
+            <span className="rounded-lg bg-green-tint px-2 py-1 text-[11px] font-semibold text-green">
+              {isOpen(request) || request.status === 'fulfilled' ? 'Verified by admin' : 'Attached'}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {isAdmin ? (
+        <AdminActions
+          status={request.status}
+          onApprove={() => setStatus(request.id, 'verified')}
+          onReject={() => setStatus(request.id, 'rejected')}
+        />
+      ) : isMine ? (
+        <OwnerActions
+          request={request}
+          responses={requestResponses}
+          onCancel={() => setStatus(request.id, 'cancelled')}
+          onConfirm={confirm}
+        />
+      ) : !donor ? (
+        <>
+          <Note tone="info">Set up a donor profile to respond to requests.</Note>
+          <Link
+            to="/onboarding/donor"
+            className="rounded-2xl bg-brand py-3.5 text-center font-display text-sm font-semibold text-white"
+          >
+            Set up donor profile
+          </Link>
+        </>
+      ) : myResponse ? (
+        <DonorResponseActions status={myResponse.status} onWithdraw={() => withdraw(myResponse.id)} />
+      ) : !isOpen(request) ? (
+        <Note tone="info">
+          This request is {request.status === 'pending' ? 'still being reviewed' : request.status}.
+        </Note>
+      ) : !isEligible(donor.lastDonation) ? (
+        <Note tone="warn">
+          You can donate again on {formatDate(nextEligibleDate(donor.lastDonation)!)}.
+        </Note>
+      ) : !donor.availableToDonate ? (
+        <Note tone="warn">You are marked as unavailable to donate right now.</Note>
+      ) : canDonate(donor.bloodType, request.bloodType) ? (
+        <>
+          <Note tone="ok">Your blood type ({donor.bloodType}) is compatible with this request.</Note>
+          <button
+            type="button"
+            onClick={() => respond(request.id, { id: user.id, name: user.name, bloodType: donor.bloodType })}
+            className="rounded-2xl bg-brand py-3.5 font-display text-sm font-semibold text-white"
+          >
+            Respond
+          </button>
+        </>
+      ) : (
+        <Note tone="warn">
+          Your blood type ({donor.bloodType}) cannot donate for {request.bloodType}.
+        </Note>
+      )}
+    </main>
+  )
+}
+
+function AdminActions({
+  status,
+  onApprove,
+  onReject,
+}: {
+  status: string
+  onApprove: () => void
+  onReject: () => void
+}) {
+  if (status !== 'pending') return null
+  return (
+    <div className="flex gap-2.5">
+      <button type="button" onClick={onReject} className="flex-1 rounded-2xl border border-line py-3.5 text-sm font-semibold">
+        Reject
+      </button>
+      <button type="button" onClick={onApprove} className="flex-1 rounded-2xl bg-brand py-3.5 text-sm font-semibold text-white">
+        Approve and alert donors
+      </button>
+    </div>
+  )
+}
+
+function DonorResponseActions({
+  status,
+  onWithdraw,
+}: {
+  status: 'awaiting' | 'confirmed' | 'withdrawn'
+  onWithdraw: () => void
+}) {
+  if (status === 'withdrawn') return null
+  if (status === 'confirmed') {
+    return <Note tone="ok">Your donation for this request was confirmed. Thank you.</Note>
+  }
+  return (
+    <>
+      <Note tone="ok">You responded to this request. The requester confirms once the blood arrives.</Note>
+      <button type="button" onClick={onWithdraw} className="rounded-2xl border border-line py-3.5 text-sm font-semibold">
+        Withdraw
+      </button>
+    </>
+  )
+}
+
+function OwnerActions({
+  request,
+  responses,
+  onCancel,
+  onConfirm,
+}: {
+  request: { id: string; status: string; units: number }
+  responses: { id: string; donorName: string; bloodType: string; status: string; respondedAt: string }[]
+  onCancel: () => void
+  onConfirm: (id: string) => void
+}) {
+  if (request.status === 'pending') {
+    return (
+      <>
+        <Note tone="warn">An admin is checking your document. Donors are alerted only after approval.</Note>
+        <button type="button" onClick={onCancel} className="rounded-2xl border border-line py-3.5 text-sm font-semibold">
+          Cancel request
+        </button>
+      </>
+    )
+  }
+
+  if (request.status === 'rejected') {
+    return (
+      <>
+        <Note tone="bad">
+          This request was rejected because the document could not be verified. Send a new request with a
+          clearer photo.
+        </Note>
+        <Link
+          to="/requests/new"
+          className="rounded-2xl bg-brand py-3.5 text-center font-display text-sm font-semibold text-white"
+        >
+          Send a new request
+        </Link>
+      </>
+    )
+  }
+
+  if (request.status === 'verified' || request.status === 'responding') {
+    const confirmedCount = responses.filter((r) => r.status === 'confirmed').length
+    return (
+      <>
+        <Note tone="ok">
+          Sent to matching donors on Telegram. {confirmedCount} of {request.units} units confirmed.
+          {responses.length === 0 && ' Waiting for the first response.'}
+        </Note>
+        {responses.length > 0 && (
+          <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-3.5">
+            <p className="text-sm font-semibold">
+              Donors ({confirmedCount} of {request.units} units received)
+            </p>
+            {responses.map((r) => (
+              <div key={r.id} className="flex flex-col gap-2 border-t border-line pt-2.5 first:border-t-0 first:pt-0">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-tint text-xs font-bold">
+                    {r.bloodType}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold">{r.donorName}</div>
+                    <div className="text-xs text-soft">Responded {timeAgo(r.respondedAt)}</div>
+                  </div>
+                  <span
+                    className={
+                      r.status === 'confirmed'
+                        ? 'rounded-lg bg-green-tint px-2 py-1 text-[11px] font-semibold text-green'
+                        : 'rounded-lg bg-warning-tint px-2 py-1 text-[11px] font-semibold text-warning'
+                    }
+                  >
+                    {r.status === 'confirmed' ? 'Received' : 'On the way'}
+                  </span>
+                </div>
+                {r.status === 'awaiting' && (
+                  <button
+                    type="button"
+                    onClick={() => onConfirm(r.id)}
+                    className="self-start rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white"
+                  >
+                    Yes, received
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        <button type="button" onClick={onCancel} className="rounded-2xl border border-line py-3.5 text-sm font-semibold">
+          Cancel request
+        </button>
+      </>
+    )
+  }
+
+  if (request.status === 'fulfilled') {
+    return <Note tone="ok">This request is fulfilled. Thank you to everyone who helped.</Note>
+  }
+
+  return (
+    <Note tone="info">
+      This request {request.status === 'cancelled' ? 'was cancelled.' : 'expired without being fulfilled.'}
+    </Note>
+  )
+}

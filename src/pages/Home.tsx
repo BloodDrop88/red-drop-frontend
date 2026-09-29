@@ -14,8 +14,10 @@ import { Toggle } from '../components/ui/Toggle'
 import { formatDistance, timeAgo } from '../lib/format'
 import { useAuthStore } from '../stores/authStore'
 import { useDonorStore } from '../stores/donorStore'
-import { useRequestStore } from '../stores/requestStore'
+import { isOpen, useRequestStore } from '../stores/requestStore'
 import type { BloodRequest, BloodType } from '../types'
+import AdminHome from './AdminHome'
+import OrgHome from './OrgHome'
 
 const byDistance = (a: BloodRequest, b: BloodRequest) =>
   (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity)
@@ -23,9 +25,7 @@ const byDistance = (a: BloodRequest, b: BloodRequest) =>
 // Hero shows the nearest open urgent/critical request, preferring the
 // donor's own blood type when they have a donor profile.
 function pickHeroRequest(requests: BloodRequest[], bloodType?: BloodType) {
-  const pressing = requests
-    .filter((r) => r.urgency !== 'normal' && r.status !== 'fulfilled')
-    .sort(byDistance)
+  const pressing = requests.filter((r) => r.urgency !== 'normal' && isOpen(r)).sort(byDistance)
   return pressing.find((r) => r.bloodType === bloodType) ?? pressing[0]
 }
 
@@ -35,9 +35,18 @@ export default function Home() {
   const setAvailable = useDonorStore((s) => s.setAvailable)
   const requests = useRequestStore((s) => s.requests)
 
+  // Admins verify users and requests — they aren't donors or requesters, so
+  // they get a narrower view instead of the donor/requester Home.
+  if (user?.role === 'admin') return <AdminHome />
+
+  // frontend-guide.md: active membership -> organization layout takes
+  // priority over the donor/requester Home, even if the user is also a
+  // donor (their donor pieces still live on Profile).
+  if (user?.memberships.some((m) => m.status === 'active')) return <OrgHome />
+
   const firstName = user?.name.split(' ')[0]
   const hero = pickHeroRequest(requests, donor?.bloodType)
-  const nearby = requests.filter((r) => r.status !== 'fulfilled').sort(byDistance).slice(0, 2)
+  const nearby = requests.filter(isOpen).sort(byDistance).slice(0, 2)
 
   return (
     <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[26px] px-5 pt-7 pb-10 nav:grid nav:max-w-[1100px] nav:grid-cols-[1.6fr_1fr] nav:items-start nav:gap-7 nav:pt-8 nav:pb-12">
@@ -99,7 +108,9 @@ export default function Home() {
 
         <section>
           <h2 className="mb-3 text-[15px] font-semibold">Quick actions</h2>
-          <div className="flex justify-between gap-1.5 nav:justify-start nav:gap-3">
+          {/* Grid below 860px so 4 tiles share the row equally instead of
+              assuming a fixed pixel width that overflows at 360px. */}
+          <div className="grid grid-cols-4 gap-1.5 nav:flex nav:justify-start nav:gap-3">
             <QuickAction to="/requests/new" icon={IconDrop}>Request blood</QuickAction>
             <QuickAction to="/blood-banks" icon={IconPin}>Blood bank</QuickAction>
             {/* History and Community aren't designed yet. */}
@@ -155,7 +166,9 @@ function QuickAction({
       <span className="text-center text-[11px] font-medium nav:text-xs">{children}</span>
     </>
   )
-  const className = 'flex w-20 flex-col items-center gap-1.5 text-ink nav:w-24'
+  // w-full fills its grid cell on mobile; nav:w-24 takes back a fixed width
+  // once the layout switches to a plain flex row at the nav: breakpoint.
+  const className = 'flex w-full flex-col items-center gap-1.5 text-ink nav:w-24'
 
   return to ? (
     <Link to={to} className={className}>

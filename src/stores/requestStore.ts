@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { mockRequests } from '../mocks/data'
-import type { BloodRequest, BloodType, Urgency } from '../types'
+import type { BloodRequest, BloodType, RequestStatus, Urgency } from '../types'
 
 export interface NewRequestInput {
   bloodType: BloodType
@@ -17,6 +17,7 @@ interface RequestState {
     input: NewRequestInput,
     requester: { id: string; isVerifiedOrgStaff: boolean },
   ) => BloodRequest
+  setStatus: (id: string, status: RequestStatus) => void
 }
 
 export const useRequestStore = create<RequestState>()((set) => ({
@@ -31,10 +32,22 @@ export const useRequestStore = create<RequestState>()((set) => ({
       ...input,
       id: crypto.randomUUID(),
       requesterId: requester.id,
-      status: requester.isVerifiedOrgStaff ? 'verified' : 'pending_review',
+      // Verified org staff broadcast right away; everyone else waits in
+      // `pending` for an admin to check the attached document.
+      status: requester.isVerifiedOrgStaff ? 'verified' : 'pending',
       createdAt: new Date().toISOString(),
     }
     set((state) => ({ requests: [request, ...state.requests] }))
     return request
   },
+  setStatus: (id, status) =>
+    set((state) => ({
+      requests: state.requests.map((r) => (r.id === id ? { ...r, status } : r)),
+    })),
 }))
+
+// A request is in the open, alertable feed once an admin (or auto-verify for
+// org staff) has verified it, until it's fulfilled or closed.
+export function isOpen(request: BloodRequest) {
+  return request.status === 'verified' || request.status === 'responding'
+}

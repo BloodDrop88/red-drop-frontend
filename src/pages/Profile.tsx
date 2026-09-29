@@ -1,0 +1,149 @@
+import { Link } from 'react-router-dom'
+import { Card } from '../components/ui/Card'
+import { Toggle } from '../components/ui/Toggle'
+import {
+  IconBuilding,
+  IconChevronRight,
+  IconClipboard,
+  IconEdit,
+  IconLogOut,
+  IconSend,
+} from '../components/icons'
+import { useAuthStore } from '../stores/authStore'
+import { useDonorStore } from '../stores/donorStore'
+import { formatDate } from '../lib/format'
+
+export default function Profile() {
+  const user = useAuthStore((s) => s.user)
+  const rawDonor = useDonorStore((s) => s.profile)
+  const setAvailable = useDonorStore((s) => s.setAvailable)
+
+  if (!user) return null
+
+  // Admins verify users and requests — they aren't donors, regardless of
+  // what the shared donor mock says, so hide every donor-facing section.
+  const isAdmin = user.role === 'admin'
+  const donor = isAdmin ? null : rawDonor
+  const membership = user.memberships[0]
+  const lastDonation = donor?.lastDonation ? formatDate(new Date(donor.lastDonation)) : 'None yet'
+
+  return (
+    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-5 pt-7 pb-24">
+      <h1 className="font-display text-[22px] font-semibold">Profile</h1>
+
+      <div className="flex flex-col items-center gap-2">
+        <span className="flex size-[72px] items-center justify-center rounded-full bg-brand-tint font-display text-2xl font-bold text-brand">
+          {user.name.charAt(0).toUpperCase()}
+        </span>
+        <span className="font-display text-[17px] font-semibold">{user.name}</span>
+        <div className="flex flex-wrap justify-center gap-1.5">
+          {donor && (
+            <span className="rounded-full bg-brand-tint px-2.5 py-1 text-xs font-semibold text-brand">
+              {donor.bloodType} donor
+            </span>
+          )}
+          {membership && (
+            <span
+              className={
+                membership.status === 'active'
+                  ? 'rounded-full bg-green-tint px-2.5 py-1 text-xs font-semibold text-green'
+                  : 'rounded-full bg-warning-tint px-2.5 py-1 text-xs font-semibold text-warning'
+              }
+            >
+              {membership.status === 'active' ? 'Staff, ' : 'Pending: '}
+              {membership.orgName}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {donor && (
+        <div className="flex gap-2.5">
+          <Card className="flex-1 py-3 text-center">
+            <div className="font-display text-[17px] font-bold">{donor.donations}</div>
+            <div className="mt-0.5 text-[11px] text-soft">Donations</div>
+          </Card>
+          <Card className="flex-1 py-3 text-center">
+            <div className="font-display text-[17px] font-bold">{donor.livesImpacted}</div>
+            <div className="mt-0.5 text-[11px] text-soft">Lives impacted</div>
+          </Card>
+          <Card className="flex-1 py-3 text-center">
+            <div className="font-display text-sm font-bold">{lastDonation}</div>
+            <div className="mt-0.5 text-[11px] text-soft">Last donation</div>
+          </Card>
+        </div>
+      )}
+
+      {donor && (
+        <Card className="flex items-center justify-between px-4 py-3.5">
+          <span className="text-sm font-semibold">Available to donate</span>
+          <Toggle checked={donor.availableToDonate} onChange={setAvailable} label="Available to donate" />
+        </Card>
+      )}
+
+      {donor?.telegramHandle && (
+        <Card className="flex flex-col gap-3 p-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-neutral-tint">
+              <IconSend size={18} />
+            </span>
+            <div className="flex-1">
+              <div className="text-sm font-semibold">Telegram notifications</div>
+              <div className="mt-0.5 text-xs text-soft">Get notified for urgent matches</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 rounded-xl bg-green-tint px-3 py-2.5 text-[13px] font-semibold text-green">
+            Connected as @{donor.telegramHandle}
+          </div>
+        </Card>
+      )}
+
+      <Card className="flex flex-col overflow-hidden py-0!">
+        <button
+          type="button"
+          title="Not implemented in this build"
+          className="flex items-center gap-3 border-b border-line px-4 py-3.5 text-left opacity-60"
+        >
+          <IconEdit size={18} />
+          <span className="flex-1 text-sm font-medium">Edit profile</span>
+          <IconChevronRight size={16} className="text-muted" />
+        </button>
+        {!isAdmin && (
+          <Link to="/requests" className="flex items-center gap-3 border-b border-line px-4 py-3.5">
+            <IconClipboard size={18} />
+            <span className="flex-1 text-sm font-medium">My requests</span>
+            <IconChevronRight size={16} className="text-muted" />
+          </Link>
+        )}
+        {isAdmin ? null : membership ? (
+          <Link to="/profile/organization" className="flex items-center gap-3 border-b border-line px-4 py-3.5">
+            <IconBuilding size={18} />
+            <span className="flex-1 text-sm font-medium">
+              {membership.orgName}, {membership.position}
+            </span>
+            {membership.status === 'pending' && (
+              <span className="rounded-lg bg-warning-tint px-2 py-1 text-[11px] font-semibold text-warning">
+                Pending
+              </span>
+            )}
+            <IconChevronRight size={16} className="text-muted" />
+          </Link>
+        ) : (
+          <Link to="/onboarding/organization" className="flex items-center gap-3 border-b border-line px-4 py-3.5">
+            <IconBuilding size={18} />
+            <span className="flex-1 text-sm font-medium">Join an organization</span>
+            <IconChevronRight size={16} className="text-muted" />
+          </Link>
+        )}
+        <button
+          type="button"
+          title="Not implemented in this build"
+          className="flex items-center gap-3 px-4 py-3.5 text-left text-brand opacity-60"
+        >
+          <IconLogOut size={18} />
+          <span className="flex-1 text-sm font-medium">Log out</span>
+        </button>
+      </Card>
+    </main>
+  )
+}
