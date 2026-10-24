@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
-import { PersonaSwitcher } from './components/dev/PersonaSwitcher'
+import { RequireAuth } from './routes/RequireAuth'
+import { useAuthStore } from './stores/authStore'
 import Home from './pages/Home'
 import Requests from './pages/Requests'
 import RequestNew from './pages/RequestNew'
@@ -8,12 +10,27 @@ import RequestDetail from './pages/RequestDetail'
 import Profile from './pages/Profile'
 import Organization from './pages/Organization'
 import BloodBanks from './pages/BloodBanks'
+import Signup from './pages/Signup'
+import Login from './pages/Login'
+import ChooseRole from './pages/ChooseRole'
+import DonorSetup from './pages/DonorSetup'
 import PlaceholderPage from './pages/PlaceholderPage'
 
 export default function App() {
+  useEffect(() => {
+    // A token saved on an earlier visit: load that user once at start-up.
+    const { status, loadMe } = useAuthStore.getState()
+    if (status === 'loading') loadMe().catch(() => {})
+  }, [])
+
   return (
-    <>
-      <Routes>
+    <Routes>
+      {/* Public screens. */}
+      <Route path="signup" element={<Signup />} />
+      <Route path="login" element={<Login />} />
+
+      {/* Everything else needs a signed-in user. */}
+      <Route element={<RequireAuth />}>
         {/* Primary screens share the header + drawer nav. */}
         <Route element={<AppLayout />}>
           <Route index element={<Home />} />
@@ -27,17 +44,15 @@ export default function App() {
         <Route path="requests/:id" element={<RequestDetail />} />
         <Route path="profile/organization" element={<Organization />} />
 
-        <Route path="signup" element={<PlaceholderPage title="Sign up" reference="Signup.html" />} />
         <Route path="onboarding">
-          <Route path="role" element={<PlaceholderPage showBack title="Choose role" reference="ChooseRole.html" />} />
-          <Route path="donor" element={<PlaceholderPage showBack title="Donor profile" reference="DonorSetup.html" />} />
+          <Route path="role" element={<ChooseRole />} />
+          <Route path="donor" element={<DonorSetup />} />
           <Route path="organization" element={<PlaceholderPage showBack title="Organization" reference="OrgSetup.html" />} />
           <Route path="organization/join" element={<PlaceholderPage showBack title="Join organization" reference="JoinOrgRequest.html" />} />
         </Route>
+      </Route>
 
-        <Route path="*" element={<PlaceholderPage showBack title="Page not found" />} />
-      </Routes>
-      <PersonaSwitcher />
-    </>
+      <Route path="*" element={<PlaceholderPage showBack title="Page not found" />} />
+    </Routes>
   )
 }

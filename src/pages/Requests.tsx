@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { RequestCard } from '../components/requests/RequestCard'
 import { RequestMap } from '../components/requests/RequestMap'
+import { Note } from '../components/ui/Note'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { useAuthStore } from '../stores/authStore'
 import { useDonorStore } from '../stores/donorStore'
@@ -13,6 +14,13 @@ export default function Requests() {
   const user = useAuthStore((s) => s.user)
   const donor = useDonorStore((s) => s.profile)
   const requests = useRequestStore((s) => s.requests)
+  const fetchFeed = useRequestStore((s) => s.fetchFeed)
+  const feedStatus = useRequestStore((s) => s.feedStatus)
+  const feedError = useRequestStore((s) => s.feedError)
+
+  useEffect(() => {
+    fetchFeed()
+  }, [fetchFeed])
 
   // Admins verify requests, they don't browse the open feed or respond to
   // requests — that's the donor/requester's job.
@@ -25,7 +33,7 @@ export default function Requests() {
     .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
 
   const canRespond = (r: (typeof feed)[number]) =>
-    r.requesterId !== user?.id &&
+    !r.isMine &&
     !!donor &&
     donor.availableToDonate &&
     isEligible(donor.lastDonation) &&
@@ -54,11 +62,14 @@ export default function Requests() {
 
       <div className="nav:grid nav:grid-cols-[1fr_1.1fr] nav:items-start nav:gap-6">
         <div className={view === 'map' ? 'hidden nav:flex nav:flex-col nav:gap-3' : 'flex flex-col gap-3'}>
+          {feedStatus === 'error' && <Note tone="bad">{feedError}</Note>}
           {feed.length ? (
             feed.map((r) => <RequestCard key={r.id} request={r} canRespond={canRespond(r)} />)
           ) : (
             <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface py-12 text-center">
-              <p className="text-sm font-semibold">No open requests</p>
+              <p className="text-sm font-semibold">
+                {feedStatus === 'loading' || feedStatus === 'idle' ? 'Loading requests…' : 'No open requests'}
+              </p>
               <p className="text-xs text-soft">When someone needs blood nearby, it will show up here.</p>
             </div>
           )}

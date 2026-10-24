@@ -5,12 +5,14 @@ import { cn } from '../../lib/format'
 export function BloodTypeChips({
   value,
   onChange,
+  label = 'Blood type needed',
 }: {
   value: BloodType | null
   onChange: (value: BloodType) => void
+  label?: string
 }) {
   return (
-    <div className="grid grid-cols-4 gap-2" role="group" aria-label="Blood type needed">
+    <div className="grid grid-cols-4 gap-2" role="group" aria-label={label}>
       {BLOOD_TYPES.map((bt) => (
         <button
           key={bt}

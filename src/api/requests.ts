@@ -1,0 +1,92 @@
+import { api } from './client'
+import type { BloodRequest, BloodType, RequestStatus, Urgency } from '../types'
+
+// The Request shape in docs/api.md.
+export interface ApiRequest {
+  id: string
+  status: RequestStatus
+  bloodType: BloodType
+  urgency: Urgency
+  unitsNeeded: number
+  unitsConfirmed: number
+  respondingCount: number
+  hospital: { id: string; name: string; address: string; phone: string | null; lat: number; lng: number }
+  distanceKm: number | null
+  notes: string | null
+  stale: boolean
+  reachedStage: 'pending' | 'verified' | 'responding' | null
+  rejectReason: string | null
+  createdAt: string
+  verifiedAt: string | null
+  expiresAt: string | null
+  closedAt: string | null
+  owner: { kind: 'organization' | 'user'; name: string }
+  isMine: boolean
+  document: { name: string; verified: boolean } | null
+}
+
+export interface NewRequestBody {
+  bloodType: BloodType
+  urgency: Urgency
+  unitsNeeded: number
+  hospitalId?: string
+  notes?: string
+}
+
+// Admin filters: any status, or the groups on the All requests screen.
+export type AdminRequestFilter = RequestStatus | 'open' | 'closed'
+
+// The feed's distances are measured from the donor profile's saved location.
+export function listFeed() {
+  return api<ApiRequest[]>('/requests')
+}
+
+export function getRequest(id: string) {
+  return api<ApiRequest>(`/requests/${id}`)
+}
+
+export function listMine() {
+  return api<ApiRequest[]>('/me/requests')
+}
+
+export function listForAdmin(status?: AdminRequestFilter) {
+  return api<ApiRequest[]>(status ? `/admin/requests?status=${status}` : '/admin/requests')
+}
+
+export function createRequest(body: NewRequestBody) {
+  return api<ApiRequest>('/requests', { method: 'POST', body })
+}
+
+export function cancelRequest(id: string) {
+  return api<ApiRequest>(`/requests/${id}/cancel`, { method: 'POST' })
+}
+
+export function approveRequest(id: string) {
+  return api<ApiRequest>(`/admin/requests/${id}/approve`, { method: 'POST' })
+}
+
+export function rejectRequest(id: string, reason: string) {
+  return api<ApiRequest>(`/admin/requests/${id}/reject`, { method: 'POST', body: { reason } })
+}
+
+// Translates the API shape into the BloodRequest the screens use.
+export function toBloodRequest(r: ApiRequest): BloodRequest {
+  return {
+    id: r.id,
+    bloodType: r.bloodType,
+    urgency: r.urgency,
+    units: r.unitsNeeded,
+    hospital: r.hospital.name,
+    hospitalAddress: r.hospital.address,
+    notes: r.notes ?? undefined,
+    documentName: r.document?.name,
+    status: r.status,
+    createdAt: r.createdAt,
+    distanceKm: r.distanceKm ?? undefined,
+    isMine: r.isMine,
+    ownerName: r.owner.name,
+    rejectReason: r.rejectReason ?? undefined,
+    reachedStage: r.reachedStage ?? undefined,
+    expiresAt: r.expiresAt ?? undefined,
+  }
+}

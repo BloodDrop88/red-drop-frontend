@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react'
+import { useEffect, type ComponentType, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   IconBell,
@@ -10,6 +10,7 @@ import {
 } from '../components/icons'
 import { RequestListItem } from '../components/requests/RequestListItem'
 import { Card } from '../components/ui/Card'
+import { Note } from '../components/ui/Note'
 import { Toggle } from '../components/ui/Toggle'
 import { formatDistance, timeAgo } from '../lib/format'
 import { useAuthStore } from '../stores/authStore'
@@ -33,7 +34,13 @@ export default function Home() {
   const user = useAuthStore((s) => s.user)
   const donor = useDonorStore((s) => s.profile)
   const setAvailable = useDonorStore((s) => s.setAvailable)
+  const availabilityError = useDonorStore((s) => s.availabilityError)
   const requests = useRequestStore((s) => s.requests)
+  const fetchFeed = useRequestStore((s) => s.fetchFeed)
+
+  useEffect(() => {
+    fetchFeed()
+  }, [fetchFeed])
 
   // Admins verify users and requests — they aren't donors or requesters, so
   // they get a narrower view instead of the donor/requester Home.
@@ -84,6 +91,7 @@ export default function Home() {
             <Toggle checked={donor.availableToDonate} onChange={setAvailable} label="Available to donate" />
           </Card>
         )}
+        {availabilityError && <Note tone="warn">{availabilityError}</Note>}
 
         {hero && (
           <Link

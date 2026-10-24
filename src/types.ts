@@ -13,6 +13,7 @@ export interface User {
   contact: string
   role: Role
   memberships: OrgMembership[]
+  telegram?: { linked: boolean; username: string | null }
 }
 
 export type MembershipLevel = 'org_admin' | 'staff'
@@ -50,7 +51,8 @@ export type RequestStatus =
 
 export interface BloodRequest {
   id: string
-  requesterId: string
+  // Only in mock data; the API says whether a request is yours with `isMine` instead.
+  requesterId?: string
   bloodType: BloodType
   urgency: Urgency
   units: number
@@ -61,6 +63,14 @@ export interface BloodRequest {
   createdAt: string
   // Distance from the viewer; the backend will compute this per user.
   distanceKm?: number
+  // From the API (docs/api.md Request shape).
+  isMine?: boolean
+  hospitalAddress?: string
+  ownerName?: string
+  rejectReason?: string
+  // For a closed request: the status it had when it closed, so the timeline can show where it stopped.
+  reachedStage?: 'pending' | 'verified' | 'responding'
+  expiresAt?: string
 }
 
 // Matches docs/api.md's responseStatus enum (a subset the frontend currently uses: no `noshow`/`void` yet).

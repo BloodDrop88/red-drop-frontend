@@ -1,22 +1,27 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Card } from '../components/ui/Card'
+import { Note } from '../components/ui/Note'
 import { Toggle } from '../components/ui/Toggle'
+import { TelegramCard } from '../components/telegram/TelegramCard'
 import {
   IconBuilding,
   IconChevronRight,
   IconClipboard,
   IconEdit,
   IconLogOut,
-  IconSend,
 } from '../components/icons'
 import { useAuthStore } from '../stores/authStore'
 import { useDonorStore } from '../stores/donorStore'
 import { formatDate } from '../lib/format'
 
+
 export default function Profile() {
   const user = useAuthStore((s) => s.user)
+  const logout = useAuthStore((s) => s.logout)
+  const navigate = useNavigate()
   const rawDonor = useDonorStore((s) => s.profile)
   const setAvailable = useDonorStore((s) => s.setAvailable)
+  const availabilityError = useDonorStore((s) => s.availabilityError)
 
   if (!user) return null
 
@@ -80,23 +85,9 @@ export default function Profile() {
           <Toggle checked={donor.availableToDonate} onChange={setAvailable} label="Available to donate" />
         </Card>
       )}
+      {availabilityError && <Note tone="warn">{availabilityError}</Note>}
 
-      {donor?.telegramHandle && (
-        <Card className="flex flex-col gap-3 p-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-neutral-tint">
-              <IconSend size={18} />
-            </span>
-            <div className="flex-1">
-              <div className="text-sm font-semibold">Telegram notifications</div>
-              <div className="mt-0.5 text-xs text-soft">Get notified for urgent matches</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 rounded-xl bg-green-tint px-3 py-2.5 text-[13px] font-semibold text-green">
-            Connected as @{donor.telegramHandle}
-          </div>
-        </Card>
-      )}
+      {donor && <TelegramCard />}
 
       <Card className="flex flex-col overflow-hidden py-0!">
         <button
@@ -137,8 +128,11 @@ export default function Profile() {
         )}
         <button
           type="button"
-          title="Not implemented in this build"
-          className="flex items-center gap-3 px-4 py-3.5 text-left text-brand opacity-60"
+          onClick={() => {
+            logout()
+            navigate('/login', { replace: true })
+          }}
+          className="flex items-center gap-3 px-4 py-3.5 text-left text-brand"
         >
           <IconLogOut size={18} />
           <span className="flex-1 text-sm font-medium">Log out</span>

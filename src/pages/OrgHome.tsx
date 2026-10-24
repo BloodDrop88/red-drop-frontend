@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BloodTypeAvatar } from '../components/ui/BloodTypeAvatar'
 import { IconBuilding, IconClipboard, IconDrop } from '../components/icons'
@@ -16,15 +17,20 @@ export default function OrgHome() {
   const user = useAuthStore((s) => s.user)
   const membership = user?.memberships.find((m) => m.status === 'active')
   const requests = useRequestStore((s) => s.requests)
+  const fetchMine = useRequestStore((s) => s.fetchMine)
   const responses = useResponseStore((s) => s.responses)
   const confirm = useResponseStore((s) => s.confirm)
   const walkIns = useWalkInStore((s) => s.walkIns)
   const resolveWalkIn = useWalkInStore((s) => s.resolve)
 
+  useEffect(() => {
+    fetchMine().catch(() => {})
+  }, [fetchMine])
+
   if (!user || !membership) return null
 
   const ownRequests = requests.filter(
-    (r) => r.requesterId === user.id && (r.status === 'pending' || isOpen(r)),
+    (r) => r.isMine && (r.status === 'pending' || isOpen(r)),
   )
   const awaiting = responses.filter(
     (r) => r.status === 'awaiting' && ownRequests.some((req) => req.id === r.requestId),

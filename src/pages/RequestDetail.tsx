@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { IconChevronLeft, IconFile } from '../components/icons'
 import { Note } from '../components/ui/Note'
@@ -17,13 +18,35 @@ export default function RequestDetail() {
   const user = useAuthStore((s) => s.user)
   const donor = useDonorStore((s) => s.profile)
   const requests = useRequestStore((s) => s.requests)
-  const setStatus = useRequestStore((s) => s.setStatus)
+  const fetchOne = useRequestStore((s) => s.fetchOne)
+  const approve = useRequestStore((s) => s.approve)
+  const reject = useRequestStore((s) => s.reject)
+  const cancel = useRequestStore((s) => s.cancel)
   const responses = useResponseStore((s) => s.responses)
   const respond = useResponseStore((s) => s.respond)
   const withdraw = useResponseStore((s) => s.withdraw)
   const confirm = useResponseStore((s) => s.confirm)
+  // The id whose fresh copy has finished loading; anything else is still loading.
+  const [loadedId, setLoadedId] = useState<string | null>(null)
+  const loading = loadedId !== id
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  // Always load a fresh copy: the cached one may be from the feed and out of date.
+  useEffect(() => {
+    if (!id) return
+    fetchOne(id)
+      .catch(() => null)
+      .finally(() => setLoadedId(id))
+  }, [id, fetchOne])
 
   const request = requests.find((r) => r.id === id)
+  if (loading && !request) {
+    return (
+      <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col items-center justify-center px-5 text-center">
+        <p className="text-sm text-soft">Loading request…</p>
+      </main>
+    )
+  }
   if (!request || !user) {
     return (
       <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col items-center justify-center gap-2 px-5 text-center">
@@ -35,10 +58,20 @@ export default function RequestDetail() {
     )
   }
 
-  const isMine = request.requesterId === user.id
+  const isMine = !!request.isMine
   const isAdmin = user.role === 'admin'
   const myResponse = donor ? activeResponseFor(responses, request.id, user.id) : undefined
   const requestResponses = responsesForRequest(responses, request.id).filter((r) => r.status !== 'withdrawn')
+
+  // Runs an action against the API and shows the backend's message if it refuses (for example 409 already handled).
+  async function run(action: () => Promise<void>) {
+    setActionError(null)
+    try {
+      await action()
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Something went wrong.')
+    }
+  }
 
   return (
     <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[22px] px-5 pt-7 pb-10">
@@ -89,17 +122,19 @@ export default function RequestDetail() {
         )}
       </div>
 
+      {actionError && <Note tone="bad">{actionError}</Note>}
+
       {isAdmin ? (
         <AdminActions
           status={request.status}
-          onApprove={() => setStatus(request.id, 'verified')}
-          onReject={() => setStatus(request.id, 'rejected')}
+          onApprove={() => run(() => approve(request.id))}
+          onReject={(reason) => run(() => reject(request.id, reason))}
         />
       ) : isMine ? (
         <OwnerActions
           request={request}
           responses={requestResponses}
-          onCancel={() => setStatus(request.id, 'cancelled')}
+          onCancel={() => run(() => cancel(request.id))}
           onConfirm={confirm}
         />
       ) : !donor ? (
@@ -151,12 +186,52 @@ function AdminActions({
 }: {
   status: string
   onApprove: () => void
-  onReject: () => void
+  onReject: (reason: string) => void
 }) {
+  const [rejecting, setRejecting] = useState(false)
+  const [reason, setReason] = useState('')
+
   if (status !== 'pending') return null
+  if (rejecting) {
+    return (
+      <div className="flex flex-col gap-2.5">
+        <label className="flex flex-col gap-2">
+          <span className="text-[13px] font-semibold">Why are you rejecting it?</span>
+          <textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="e.g. The document is not readable."
+            className="h-16 resize-none rounded-2xl border border-line bg-surface p-3.5 text-sm"
+          />
+        </label>
+        <p className="text-xs text-soft">The requester is told this reason.</p>
+        <div className="flex gap-2.5">
+          <button
+            type="button"
+            onClick={() => setRejecting(false)}
+            className="flex-1 rounded-2xl border border-line py-3.5 text-sm font-semibold"
+          >
+            Back
+          </button>
+          <button
+            type="button"
+            disabled={!reason.trim()}
+            onClick={() => onReject(reason.trim())}
+            className="flex-1 rounded-2xl bg-brand py-3.5 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            Send rejection
+          </button>
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="flex gap-2.5">
-      <button type="button" onClick={onReject} className="flex-1 rounded-2xl border border-line py-3.5 text-sm font-semibold">
+      <button
+        type="button"
+        onClick={() => setRejecting(true)}
+        className="flex-1 rounded-2xl border border-line py-3.5 text-sm font-semibold"
+      >
         Reject
       </button>
       <button type="button" onClick={onApprove} className="flex-1 rounded-2xl bg-brand py-3.5 text-sm font-semibold text-white">
@@ -193,7 +268,7 @@ function OwnerActions({
   onCancel,
   onConfirm,
 }: {
-  request: { id: string; status: string; units: number }
+  request: { id: string; status: string; units: number; rejectReason?: string }
   responses: { id: string; donorName: string; bloodType: string; status: string; respondedAt: string }[]
   onCancel: () => void
   onConfirm: (id: string) => void
@@ -201,7 +276,7 @@ function OwnerActions({
   if (request.status === 'pending') {
     return (
       <>
-        <Note tone="warn">An admin is checking your document. Donors are alerted only after approval.</Note>
+        <Note tone="warn">An admin is checking your request. Donors are alerted only after approval.</Note>
         <button type="button" onClick={onCancel} className="rounded-2xl border border-line py-3.5 text-sm font-semibold">
           Cancel request
         </button>
@@ -213,8 +288,8 @@ function OwnerActions({
     return (
       <>
         <Note tone="bad">
-          This request was rejected because the document could not be verified. Send a new request with a
-          clearer photo.
+          This request was rejected{request.rejectReason ? `: ${request.rejectReason}` : '.'} You can send a new
+          request with a clearer document.
         </Note>
         <Link
           to="/requests/new"

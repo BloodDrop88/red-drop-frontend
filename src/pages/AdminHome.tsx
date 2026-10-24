@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BloodTypeAvatar } from '../components/ui/BloodTypeAvatar'
 import { UrgencyBadge } from '../components/ui/UrgencyBadge'
@@ -11,6 +12,11 @@ import { timeAgo } from '../lib/format'
 export default function AdminHome() {
   const user = useAuthStore((s) => s.user)
   const requests = useRequestStore((s) => s.requests)
+  const fetchForAdmin = useRequestStore((s) => s.fetchForAdmin)
+
+  useEffect(() => {
+    fetchForAdmin('pending').catch(() => {})
+  }, [fetchForAdmin])
   const pending = requests.filter((r) => r.status === 'pending')
 
   return (

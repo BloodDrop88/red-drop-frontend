@@ -8,7 +8,9 @@ const STEPS = ['Submitted', 'In review', 'Verified', 'Responding', 'Fulfilled'] 
 // design-system.md § Timeline: 5 steps, done steps green+check, current step
 // brand red, later steps empty. A stopped request shows a red cross at the
 // step it stopped, labelled Cancelled/Expired/Rejected instead of continuing.
-function stepIndex(status: BloodRequest['status']) {
+const STAGE_INDEX = { pending: 1, verified: 2, responding: 3 } as const
+
+function stepIndex({ status, reachedStage }: BloodRequest) {
   switch (status) {
     case 'pending':
       return 1
@@ -22,7 +24,7 @@ function stepIndex(status: BloodRequest['status']) {
       return 1
     case 'cancelled':
     case 'expired':
-      return 3
+      return reachedStage ? STAGE_INDEX[reachedStage] : 3
   }
 }
 
@@ -33,7 +35,7 @@ const STOPPED_LABEL: Partial<Record<BloodRequest['status'], string>> = {
 }
 
 export function RequestTimeline({ request }: { request: BloodRequest }) {
-  const current = stepIndex(request.status)
+  const current = stepIndex(request)
   const stopped = STOPPED_LABEL[request.status]
   // Fulfilled is a terminal success, not "in progress at step 4" — its own
   // step is done (green check), not the current red dot.

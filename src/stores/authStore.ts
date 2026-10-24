@@ -1,33 +1,64 @@
 import { create } from 'zustand'
-import { mockAdminUser, mockStaffUser, mockUser } from '../mocks/data'
+import * as authApi from '../api/auth'
+import type { ApiMe } from '../api/types'
+import { ApiError, tokenStorage } from '../api/client'
 import type { User } from '../types'
+import { useDonorStore } from './donorStore'
 
-export type PersonaKey = 'user' | 'staff' | 'admin'
-
-// Same account (id 'u1'), three shapes — swapping between them stands in for
-// real auth/persona switching until the backend and login exist.
-const PERSONA_USERS: Record<PersonaKey, User> = {
-  user: mockUser,
-  staff: mockStaffUser,
-  admin: mockAdminUser,
-}
+type AuthStatus = 'loading' | 'signedOut' | 'signedIn'
 
 interface AuthState {
   user: User | null
-  persona: PersonaKey
-  setUser: (user: User | null) => void
-  setPersona: (persona: PersonaKey) => void
+  status: AuthStatus
+  signup: (input: { name: string; contact: string; password: string }) => Promise<void>
+  login: (input: { contact: string; password: string }) => Promise<void>
+  loadMe: () => Promise<void>
+  applyMe: (me: ApiMe) => void
   logout: () => void
   leaveOrg: (orgId: string) => void
 }
 
-export const useAuthStore = create<AuthState>()((set) => ({
-  // Mock: signed in as the design-reference user until auth is wired up.
-  user: mockUser,
-  persona: 'user',
-  setUser: (user) => set({ user }),
-  setPersona: (persona) => set({ user: PERSONA_USERS[persona], persona }),
-  logout: () => set({ user: null }),
+export const useAuthStore = create<AuthState>()((set, get) => ({
+  user: null,
+  // With a saved token we start in 'loading' until GET /me answers.
+  status: tokenStorage.get() ? 'loading' : 'signedOut',
+
+  signup: async (input) => {
+    const { token } = await authApi.signup(input)
+    tokenStorage.set(token)
+    await get().loadMe()
+  },
+
+  login: async (input) => {
+    const { token } = await authApi.login(input)
+    tokenStorage.set(token)
+    await get().loadMe()
+  },
+
+  loadMe: async () => {
+    try {
+      get().applyMe(await authApi.getMe())
+    } catch (err) {
+      // A rejected token means logging in again; other errors keep the token for the next try.
+      if (err instanceof ApiError && err.status === 401) tokenStorage.clear()
+      set({ user: null, status: 'signedOut' })
+      throw err
+    }
+  },
+
+  // Any endpoint that answers with the /me shape refreshes the signed-in user and their donor profile.
+  applyMe: (me) => {
+    useDonorStore.getState().setProfile(authApi.toDonorProfile(me))
+    set({ user: authApi.toUser(me), status: 'signedIn' })
+  },
+
+  logout: () => {
+    tokenStorage.clear()
+    useDonorStore.getState().setProfile(null)
+    set({ user: null, status: 'signedOut' })
+  },
+
+  // Local only until the backend has DELETE /me/membership.
   leaveOrg: (orgId) =>
     set((state) =>
       state.user
