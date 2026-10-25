@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { ApiError } from '../api/client'
 import * as requestsApi from '../api/requests'
-import type { BloodRequest, RequestStatus } from '../types'
+import type { BloodRequest } from '../types'
 
 export type { NewRequestBody as NewRequestInput } from '../api/requests'
 
@@ -17,12 +17,10 @@ interface RequestState {
   fetchOne: (id: string) => Promise<BloodRequest | null>
   fetchMine: () => Promise<void>
   fetchForAdmin: (status?: requestsApi.AdminRequestFilter) => Promise<void>
-  createRequest: (input: requestsApi.NewRequestBody) => Promise<BloodRequest>
+  createRequest: (input: requestsApi.NewRequestBody, document?: File) => Promise<BloodRequest>
   cancel: (id: string) => Promise<void>
   approve: (id: string) => Promise<void>
   reject: (id: string, reason: string) => Promise<void>
-  // Local only: used by the mock response store until responses come from the API.
-  setStatus: (id: string, status: RequestStatus) => void
 }
 
 // Replace cached copies with fresh ones and add new ones.
@@ -75,7 +73,7 @@ export const useRequestStore = create<RequestState>()((set, get) => {
       set({ requests: upsert(get().requests, list) })
     },
 
-    createRequest: (input) => saveFrom(requestsApi.createRequest(input)),
+    createRequest: (input, document) => saveFrom(requestsApi.createRequest(input, document)),
     cancel: async (id) => {
       await saveFrom(requestsApi.cancelRequest(id))
     },
@@ -85,11 +83,6 @@ export const useRequestStore = create<RequestState>()((set, get) => {
     reject: async (id, reason) => {
       await saveFrom(requestsApi.rejectRequest(id, reason))
     },
-
-    setStatus: (id, status) =>
-      set((state) => ({
-        requests: state.requests.map((r) => (r.id === id ? { ...r, status } : r)),
-      })),
   }
 })
 

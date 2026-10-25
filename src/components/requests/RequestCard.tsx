@@ -10,10 +10,13 @@ import { IconClock } from '../icons'
 export function RequestCard({
   request,
   canRespond,
+  responded = false,
   className,
 }: {
   request: BloodRequest
   canRespond: boolean
+  // screens.md: cards show Respond, Responded or View.
+  responded?: boolean
   className?: string
 }) {
   return (
@@ -40,7 +43,7 @@ export function RequestCard({
             canRespond ? 'bg-brand text-white' : 'bg-neutral-tint text-ink',
           )}
         >
-          {canRespond ? 'Respond' : 'View'}
+          {canRespond ? 'Respond' : responded ? 'Responded' : 'View'}
         </Link>
       </div>
     </article>

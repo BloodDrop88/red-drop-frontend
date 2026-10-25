@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { BloodRequest, BloodType, RequestStatus, Urgency } from '../types'
+import type { BloodRequest, BloodType, RequestStatus, ResponseStatus, Urgency } from '../types'
 
 // The Request shape in docs/api.md.
 export interface ApiRequest {
@@ -24,7 +24,8 @@ export interface ApiRequest {
   closedAt: string | null
   owner: { kind: 'organization' | 'user'; name: string }
   isMine: boolean
-  document: { name: string; verified: boolean } | null
+  myResponse: { id: string; status: ResponseStatus } | null
+  document: { name: string; mime: string; sizeBytes: number; verified: boolean } | null
 }
 
 export interface NewRequestBody {
@@ -55,8 +56,20 @@ export function listForAdmin(status?: AdminRequestFilter) {
   return api<ApiRequest[]>(status ? `/admin/requests?status=${status}` : '/admin/requests')
 }
 
-export function createRequest(body: NewRequestBody) {
-  return api<ApiRequest>('/requests', { method: 'POST', body })
+// With a hospital document the request goes as a multipart form (fields as text plus the file), otherwise as JSON.
+export function createRequest(body: NewRequestBody, document?: File) {
+  if (!document) return api<ApiRequest>('/requests', { method: 'POST', body })
+  const form = new FormData()
+  for (const [key, value] of Object.entries(body)) {
+    if (value !== undefined) form.append(key, String(value))
+  }
+  form.append('document', document)
+  return api<ApiRequest>('/requests', { method: 'POST', body: form })
+}
+
+// A link to open the document, which stops working after a few minutes. Owner and admins only.
+export function getDocumentLink(id: string) {
+  return api<{ url: string; expiresAt: string; name: string; mime: string }>(`/requests/${id}/document`)
 }
 
 export function cancelRequest(id: string) {
@@ -82,6 +95,7 @@ export function toBloodRequest(r: ApiRequest): BloodRequest {
     hospitalAddress: r.hospital.address,
     notes: r.notes ?? undefined,
     documentName: r.document?.name,
+    documentVerified: r.document?.verified,
     status: r.status,
     createdAt: r.createdAt,
     distanceKm: r.distanceKm ?? undefined,
@@ -91,5 +105,11 @@ export function toBloodRequest(r: ApiRequest): BloodRequest {
     reachedStage: r.reachedStage ?? undefined,
     expiresAt: r.expiresAt ?? undefined,
     alertedCount: r.alertedCount,
+    unitsConfirmed: r.unitsConfirmed,
+    respondingCount: r.respondingCount,
+    hospitalPhone: r.hospital.phone ?? undefined,
+    hospitalLat: r.hospital.lat,
+    hospitalLng: r.hospital.lng,
+    myResponse: r.myResponse ?? undefined,
   }
 }

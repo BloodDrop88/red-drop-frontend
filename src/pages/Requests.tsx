@@ -8,6 +8,7 @@ import { useAuthStore } from '../stores/authStore'
 import { useDonorStore } from '../stores/donorStore'
 import { isOpen, useRequestStore } from '../stores/requestStore'
 import { canDonate, isEligible } from '../lib/blood'
+import { isActiveResponse } from '../stores/responseStore'
 
 export default function Requests() {
   const [view, setView] = useState<'list' | 'map'>('list')
@@ -32,8 +33,10 @@ export default function Requests() {
     .filter(isOpen)
     .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
 
+  const hasResponded = (r: (typeof feed)[number]) => !!r.myResponse && isActiveResponse(r.myResponse.status)
   const canRespond = (r: (typeof feed)[number]) =>
     !r.isMine &&
+    !hasResponded(r) &&
     !!donor &&
     donor.availableToDonate &&
     isEligible(donor.lastDonation) &&
@@ -64,7 +67,9 @@ export default function Requests() {
         <div className={view === 'map' ? 'hidden nav:flex nav:flex-col nav:gap-3' : 'flex flex-col gap-3'}>
           {feedStatus === 'error' && <Note tone="bad">{feedError}</Note>}
           {feed.length ? (
-            feed.map((r) => <RequestCard key={r.id} request={r} canRespond={canRespond(r)} />)
+            feed.map((r) => (
+              <RequestCard key={r.id} request={r} canRespond={canRespond(r)} responded={hasResponded(r)} />
+            ))
           ) : (
             <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface py-12 text-center">
               <p className="text-sm font-semibold">

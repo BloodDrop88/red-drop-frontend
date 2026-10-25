@@ -59,6 +59,8 @@ export interface BloodRequest {
   hospital: string
   notes?: string
   documentName?: string
+  // The admin approved the request after checking the document.
+  documentVerified?: boolean
   status: RequestStatus
   createdAt: string
   // Distance from the viewer; the backend will compute this per user.
@@ -72,15 +74,23 @@ export interface BloodRequest {
   reachedStage?: 'pending' | 'verified' | 'responding'
   expiresAt?: string
   alertedCount?: number
+  unitsConfirmed?: number
+  respondingCount?: number
+  hospitalPhone?: string
+  hospitalLat?: number
+  hospitalLng?: number
+  // The viewer's own latest response to this request, if they have responded.
+  myResponse?: { id: string; status: ResponseStatus }
 }
 
-// Matches docs/api.md's responseStatus enum (a subset the frontend currently uses: no `noshow`/`void` yet).
-export type ResponseStatus = 'awaiting' | 'confirmed' | 'withdrawn'
+// Matches docs/api.md's responseStatus enum.
+export type ResponseStatus = 'awaiting' | 'confirmed' | 'withdrawn' | 'noshow' | 'void'
 
 export interface DonorResponse {
   id: string
   requestId: string
-  donorId: string
+  // Only in mock data; the API never shows a donor's id to the requester.
+  donorId?: string
   donorName: string
   bloodType: BloodType
   status: ResponseStatus

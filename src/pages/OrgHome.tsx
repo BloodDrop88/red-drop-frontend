@@ -20,12 +20,19 @@ export default function OrgHome() {
   const fetchMine = useRequestStore((s) => s.fetchMine)
   const responses = useResponseStore((s) => s.responses)
   const confirm = useResponseStore((s) => s.confirm)
+  const fetchForRequest = useResponseStore((s) => s.fetchForRequest)
   const walkIns = useWalkInStore((s) => s.walkIns)
   const resolveWalkIn = useWalkInStore((s) => s.resolve)
 
+  // The organization's requests, then the donors on each open one (for "Confirm donations").
   useEffect(() => {
-    fetchMine().catch(() => {})
-  }, [fetchMine])
+    fetchMine()
+      .then(() => {
+        const open = useRequestStore.getState().requests.filter((r) => r.isMine && isOpen(r))
+        return Promise.all(open.map((r) => fetchForRequest(r.id)))
+      })
+      .catch(() => {})
+  }, [fetchMine, fetchForRequest])
 
   if (!user || !membership) return null
 
@@ -118,8 +125,11 @@ export default function OrgHome() {
                     </div>
                     <p className="mt-2.5 text-xs text-soft">Did you receive the blood from {r.donorName.split(' ')[0]}?</p>
                     <div className="mt-2.5 flex gap-2">
-                      <WalkInButton label="Yes, received" primary onClick={() => confirm(r.id)} />
-                      <WalkInButton label="Not yet" onClick={() => {}} />
+                      <WalkInButton
+                        label="Yes, received"
+                        primary
+                        onClick={() => confirm(r.id, r.requestId).catch(() => {})}
+                      />
                     </div>
                   </article>
                 )

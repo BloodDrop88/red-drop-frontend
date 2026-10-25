@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { IconChevronLeft, IconFile } from '../components/icons'
+import { IconChevronLeft, IconFile, IconPin } from '../components/icons'
 import { Note } from '../components/ui/Note'
 import { StatusTag } from '../components/ui/StatusTag'
 import { BloodTypeAvatar } from '../components/ui/BloodTypeAvatar'
@@ -10,7 +10,9 @@ import { formatDate, timeAgo } from '../lib/format'
 import { useAuthStore } from '../stores/authStore'
 import { useDonorStore } from '../stores/donorStore'
 import { isOpen, useRequestStore } from '../stores/requestStore'
-import { activeResponseFor, responsesForRequest, useResponseStore } from '../stores/responseStore'
+import { isActiveResponse, responsesForRequest, useResponseStore } from '../stores/responseStore'
+import { getDocumentLink } from '../api/requests'
+import type { BloodRequest, ResponseStatus } from '../types'
 
 export default function RequestDetail() {
   const { id } = useParams<{ id: string }>()
@@ -26,10 +28,12 @@ export default function RequestDetail() {
   const respond = useResponseStore((s) => s.respond)
   const withdraw = useResponseStore((s) => s.withdraw)
   const confirm = useResponseStore((s) => s.confirm)
+  const fetchForRequest = useResponseStore((s) => s.fetchForRequest)
   // The id whose fresh copy has finished loading; anything else is still loading.
   const [loadedId, setLoadedId] = useState<string | null>(null)
   const loading = loadedId !== id
   const [actionError, setActionError] = useState<string | null>(null)
+  const [openingDocument, setOpeningDocument] = useState(false)
 
   // Always load a fresh copy: the cached one may be from the feed and out of date.
   useEffect(() => {
@@ -40,6 +44,12 @@ export default function RequestDetail() {
   }, [id, fetchOne])
 
   const request = requests.find((r) => r.id === id)
+  // Only the requester, their organization and admins see who is on the way.
+  const canSeeDonors = !!request?.isMine || user?.role === 'admin'
+  useEffect(() => {
+    if (id && canSeeDonors) fetchForRequest(id).catch(() => {})
+  }, [id, canSeeDonors, fetchForRequest])
+
   if (loading && !request) {
     return (
       <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col items-center justify-center px-5 text-center">
@@ -60,8 +70,28 @@ export default function RequestDetail() {
 
   const isMine = !!request.isMine
   const isAdmin = user.role === 'admin'
-  const myResponse = donor ? activeResponseFor(responses, request.id, user.id) : undefined
-  const requestResponses = responsesForRequest(responses, request.id).filter((r) => r.status !== 'withdrawn')
+  // The viewer's own response, while it still counts (on the way or confirmed).
+  const myResponse = request.myResponse && isActiveResponse(request.myResponse.status) ? request.myResponse : undefined
+  const requestResponses = responsesForRequest(responses, request.id).filter((r) => isActiveResponse(r.status))
+
+  // Opens the document in a new tab. The tab is opened straight away, inside the tap, because browsers block
+  // pop-ups opened after waiting for the network; it then goes to the short-lived link.
+  async function openDocument() {
+    if (!request) return
+    const tab = window.open('', '_blank')
+    setOpeningDocument(true)
+    setActionError(null)
+    try {
+      const { url } = await getDocumentLink(request.id)
+      if (tab) tab.location.href = url
+      else window.location.href = url
+    } catch (err) {
+      tab?.close()
+      setActionError(err instanceof Error ? err.message : 'Could not open the document.')
+    } finally {
+      setOpeningDocument(false)
+    }
+  }
 
   // Runs an action against the API and shows the backend's message if it refuses (for example 409 already handled).
   async function run(action: () => Promise<void>) {
@@ -116,8 +146,16 @@ export default function RequestDetail() {
             </span>
             <span className="flex-1 truncate text-sm font-medium">{request.documentName}</span>
             <span className="rounded-lg bg-green-tint px-2 py-1 text-[11px] font-semibold text-green">
-              {isOpen(request) || request.status === 'fulfilled' ? 'Verified by admin' : 'Attached'}
+              {request.documentVerified ? 'Verified by admin' : 'Attached'}
             </span>
+            <button
+              type="button"
+              onClick={openDocument}
+              disabled={openingDocument}
+              className="text-[13px] font-semibold text-brand disabled:opacity-60"
+            >
+              {openingDocument ? 'Opening…' : 'View'}
+            </button>
           </div>
         )}
       </div>
@@ -135,7 +173,7 @@ export default function RequestDetail() {
           request={request}
           responses={requestResponses}
           onCancel={() => run(() => cancel(request.id))}
-          onConfirm={confirm}
+          onConfirm={(responseId) => run(() => confirm(responseId, request.id))}
         />
       ) : !donor ? (
         <>
@@ -148,7 +186,11 @@ export default function RequestDetail() {
           </Link>
         </>
       ) : myResponse ? (
-        <DonorResponseActions status={myResponse.status} onWithdraw={() => withdraw(myResponse.id)} />
+        <DonorResponseActions
+          status={myResponse.status}
+          request={request}
+          onWithdraw={() => run(() => withdraw(myResponse.id, request.id))}
+        />
       ) : !isOpen(request) ? (
         <Note tone="info">
           This request is {request.status === 'pending' ? 'still being reviewed' : request.status}.
@@ -164,7 +206,7 @@ export default function RequestDetail() {
           <Note tone="ok">Your blood type ({donor.bloodType}) is compatible with this request.</Note>
           <button
             type="button"
-            onClick={() => respond(request.id, { id: user.id, name: user.name, bloodType: donor.bloodType })}
+            onClick={() => run(() => respond(request.id))}
             className="rounded-2xl bg-brand py-3.5 font-display text-sm font-semibold text-white"
           >
             Respond
@@ -243,18 +285,43 @@ function AdminActions({
 
 function DonorResponseActions({
   status,
+  request,
   onWithdraw,
 }: {
-  status: 'awaiting' | 'confirmed' | 'withdrawn'
+  status: ResponseStatus
+  request: BloodRequest
   onWithdraw: () => void
 }) {
-  if (status === 'withdrawn') return null
   if (status === 'confirmed') {
     return <Note tone="ok">Your donation for this request was confirmed. Thank you.</Note>
   }
+  const directions =
+    request.hospitalLat !== undefined && request.hospitalLng !== undefined
+      ? `https://www.google.com/maps/dir/?api=1&destination=${request.hospitalLat},${request.hospitalLng}`
+      : null
   return (
     <>
       <Note tone="ok">You responded to this request. The requester confirms once the blood arrives.</Note>
+      <div className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-3.5">
+        <p className="text-sm font-semibold">Where to go</p>
+        <p className="text-sm">
+          {request.hospital}
+          {request.hospitalAddress ? `, ${request.hospitalAddress}` : ''}
+        </p>
+        {request.hospitalPhone && <p className="text-xs text-soft">Hospital phone: {request.hospitalPhone}</p>}
+        <p className="text-xs text-soft">Bring your ID.</p>
+        {directions && (
+          <a
+            href={directions}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-1 flex items-center justify-center gap-2 rounded-xl border border-line px-3 py-2.5 text-[13px] font-semibold"
+          >
+            <IconPin size={16} />
+            Get directions
+          </a>
+        )}
+      </div>
       <button type="button" onClick={onWithdraw} className="rounded-2xl border border-line py-3.5 text-sm font-semibold">
         Withdraw
       </button>
