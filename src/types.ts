@@ -71,6 +71,7 @@ export interface BloodRequest {
   // For a closed request: the status it had when it closed, so the timeline can show where it stopped.
   reachedStage?: 'pending' | 'verified' | 'responding'
   expiresAt?: string
+  alertedCount?: number
 }
 
 // Matches docs/api.md's responseStatus enum (a subset the frontend currently uses: no `noshow`/`void` yet).

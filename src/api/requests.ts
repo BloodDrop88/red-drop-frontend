@@ -10,6 +10,8 @@ export interface ApiRequest {
   unitsNeeded: number
   unitsConfirmed: number
   respondingCount: number
+  // How many donors were sent a Telegram alert.
+  alertedCount: number
   hospital: { id: string; name: string; address: string; phone: string | null; lat: number; lng: number }
   distanceKm: number | null
   notes: string | null
@@ -88,5 +90,6 @@ export function toBloodRequest(r: ApiRequest): BloodRequest {
     rejectReason: r.rejectReason ?? undefined,
     reachedStage: r.reachedStage ?? undefined,
     expiresAt: r.expiresAt ?? undefined,
+    alertedCount: r.alertedCount,
   }
 }

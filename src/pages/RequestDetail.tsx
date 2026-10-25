@@ -268,7 +268,7 @@ function OwnerActions({
   onCancel,
   onConfirm,
 }: {
-  request: { id: string; status: string; units: number; rejectReason?: string }
+  request: { id: string; status: string; units: number; rejectReason?: string; alertedCount?: number }
   responses: { id: string; donorName: string; bloodType: string; status: string; respondedAt: string }[]
   onCancel: () => void
   onConfirm: (id: string) => void
@@ -306,7 +306,12 @@ function OwnerActions({
     return (
       <>
         <Note tone="ok">
-          Sent to matching donors on Telegram. {confirmedCount} of {request.units} units confirmed.
+          {request.alertedCount === undefined
+            ? 'Sent to matching donors on Telegram.'
+            : request.alertedCount === 0
+              ? 'No matching donors nearby have Telegram connected yet.'
+              : `Sent to ${request.alertedCount} matching donor${request.alertedCount === 1 ? '' : 's'} on Telegram.`}{' '}
+          {confirmedCount} of {request.units} units confirmed.
           {responses.length === 0 && ' Waiting for the first response.'}
         </Note>
         {responses.length > 0 && (
