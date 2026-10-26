@@ -33,8 +33,11 @@ export default function Profile() {
   const lastDonation = donor?.lastDonation ? formatDate(new Date(donor.lastDonation)) : 'None yet'
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-5 pt-7 pb-24">
-      <h1 className="font-display text-[22px] font-semibold">Profile</h1>
+    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-5 pt-7 pb-24 nav:max-w-none nav:px-8 nav:pt-8 nav:pb-12">
+      <h1 className="font-display text-[22px] font-semibold nav:text-2xl">Profile</h1>
+
+      <div className="flex flex-col gap-5 nav:grid nav:grid-cols-2 nav:items-start nav:gap-6">
+      <div className="flex flex-col gap-5">
 
       <div className="flex flex-col items-center gap-2">
         <span className="flex size-[72px] items-center justify-center rounded-full bg-brand-tint font-display text-2xl font-bold text-brand">
@@ -87,6 +90,9 @@ export default function Profile() {
       )}
       {availabilityError && <Note tone="warn">{availabilityError}</Note>}
 
+      </div>
+
+      <div className="flex flex-col gap-5">
       {donor && <TelegramCard />}
 
       <Card className="flex flex-col overflow-hidden py-0!">
@@ -138,6 +144,8 @@ export default function Profile() {
           <span className="flex-1 text-sm font-medium">Log out</span>
         </button>
       </Card>
+      </div>
+      </div>
     </main>
   )
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { IconBuilding, IconNav, IconSearch } from '../components/icons'
+import { FilterChips } from '../components/ui/FilterChips'
 import { Note } from '../components/ui/Note'
 import { mockBloodBanks } from '../mocks/data'
 import { isEligible, nextEligibleDate } from '../lib/blood'
@@ -10,6 +11,7 @@ import { useDonorStore } from '../stores/donorStore'
 
 export default function BloodBanks() {
   const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<'all' | 'open' | 'partner'>('all')
   const user = useAuthStore((s) => s.user)
   const donor = useDonorStore((s) => s.profile)
 
@@ -20,14 +22,15 @@ export default function BloodBanks() {
   const q = query.trim().toLowerCase()
   const banks = mockBloodBanks
     .filter((b) => `${b.name} ${b.address}`.toLowerCase().includes(q))
+    .filter((b) => (filter === 'open' ? b.openNow : filter === 'partner' ? b.partner : true))
     .sort((a, b) => a.distanceKm - b.distanceKm)
 
   const eligible = donor ? isEligible(donor.lastDonation) : false
   const canDonateHere = !!donor && eligible
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[18px] px-5 pt-7 pb-10">
-      <h1 className="font-display text-[22px] font-semibold">Blood banks</h1>
+    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[18px] px-5 pt-7 pb-10 nav:max-w-none nav:px-8 nav:pt-8 nav:pb-12">
+      <h1 className="font-display text-[22px] font-semibold nav:text-2xl">Blood banks</h1>
       <p className="-mt-2 text-[13px] text-soft">
         Walk in and donate any time during opening hours, no request needed. Banks on Red Drop confirm your
         donation so it counts.
@@ -43,7 +46,7 @@ export default function BloodBanks() {
         </Note>
       )}
 
-      <label className="relative block">
+      <label className="relative block nav:max-w-md">
         <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-soft">
           <IconSearch size={18} />
         </span>
@@ -57,9 +60,20 @@ export default function BloodBanks() {
         />
       </label>
 
-      <div className="flex flex-col gap-2.5">
+      <FilterChips
+        aria-label="Filter blood banks"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: 'all', label: 'All' },
+          { value: 'open', label: 'Open now' },
+          { value: 'partner', label: 'On Red Drop' },
+        ]}
+      />
+
+      <div className="flex flex-col gap-2.5 nav:grid nav:grid-cols-2 nav:items-start nav:gap-4">
         {banks.length === 0 ? (
-          <p className="py-4 text-center text-sm text-soft">No blood bank matches that search.</p>
+          <p className="py-4 text-center text-sm text-soft nav:col-span-2">No blood bank matches that search.</p>
         ) : (
           banks.map((b) => (
             <article key={b.id} className="flex gap-3 rounded-2xl border border-line bg-surface p-3.5">
@@ -90,7 +104,7 @@ export default function BloodBanks() {
                       type="button"
                       disabled={!canDonateHere}
                       title={canDonateHere ? undefined : 'Not implemented in this build'}
-                      className="rounded-[10px] bg-brand px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-40"
+                      className="min-h-11 rounded-[10px] bg-brand px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-40"
                     >
                       Donate here
                     </button>

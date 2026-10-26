@@ -39,7 +39,7 @@ export function RequestCard({
         <Link
           to={`/requests/${request.id}`}
           className={cn(
-            'rounded-[10px] px-4.5 py-2 text-[13px] font-semibold',
+            'inline-flex min-h-11 items-center rounded-[10px] px-4.5 py-2 text-[13px] font-semibold',
             canRespond ? 'bg-brand text-white' : 'bg-neutral-tint text-ink',
           )}
         >

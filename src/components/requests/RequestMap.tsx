@@ -21,7 +21,7 @@ const PIN_COLOR: Record<BloodRequest['urgency'], string> = {
 
 export function RequestMap({ requests }: { requests: BloodRequest[] }) {
   return (
-    <div className="relative h-[340px] overflow-hidden rounded-2xl border border-line bg-[#EFEAE4]">
+    <div className="relative h-[340px] overflow-hidden nav:h-[calc(100dvh-200px)] nav:max-h-[720px] nav:min-h-[480px] rounded-2xl border border-line bg-[#EFEAE4]">
       <div className="absolute top-[38%] right-0 left-0 h-0.5 bg-[#DFD5CC]" />
       <div className="absolute top-[72%] right-0 left-0 h-0.5 bg-[#DFD5CC]" />
       <div className="absolute top-0 bottom-0 left-[28%] w-0.5 bg-[#DFD5CC]" />

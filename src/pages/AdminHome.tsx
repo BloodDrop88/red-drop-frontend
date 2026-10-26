@@ -23,7 +23,7 @@ export default function AdminHome() {
   const needConfirmation = requests.filter((r) => r.stale && isOpen(r))
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-7 pb-10 nav:max-w-[1100px] nav:pt-8 nav:pb-12">
+    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-7 pb-10 nav:max-w-none nav:px-8 nav:pt-8 nav:pb-12">
       <div>
         <h1 className="font-display text-[22px] font-semibold nav:text-2xl">Hi, {user?.name.split(' ')[0]}</h1>
         <p className="mt-1 text-[13px] text-soft">
@@ -31,17 +31,18 @@ export default function AdminHome() {
         </p>
       </div>
 
-      <div className="flex gap-2.5">
-        <div className="flex-1 rounded-2xl border border-line bg-surface px-3 py-3.5 text-center">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 nav:max-w-2xl">
+        <div className="rounded-2xl border border-line bg-surface px-3 py-3.5 text-center">
           <div className="font-display text-xl font-bold">{pending.length}</div>
           <div className="mt-0.5 text-xs text-soft">Requests to review</div>
         </div>
-        <div className="flex-1 rounded-2xl border border-line bg-surface px-3 py-3.5 text-center">
+        <div className="rounded-2xl border border-line bg-surface px-3 py-3.5 text-center">
           <div className="font-display text-xl font-bold">{needConfirmation.length}</div>
           <div className="mt-0.5 text-xs text-soft">Need confirmation</div>
         </div>
       </div>
 
+      <div className="flex flex-col gap-6 nav:grid nav:grid-cols-2 nav:items-start nav:gap-6">
       <section>
         <h2 className="mb-3 text-[15px] font-semibold">Blood requests to review</h2>
         {pending.length === 0 ? (
@@ -111,6 +112,7 @@ export default function AdminHome() {
           <p className="text-xs text-soft">New organization registrations show up here.</p>
         </div>
       </section>
+      </div>
     </main>
   )
 }
