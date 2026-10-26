@@ -3,6 +3,8 @@ import { Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { RequireAuth } from './routes/RequireAuth'
 import { useAuthStore } from './stores/authStore'
+import { tokenStorage } from './api/client'
+import { connectRealtime, disconnectRealtime } from './realtime/socket'
 import Home from './pages/Home'
 import Requests from './pages/Requests'
 import RequestNew from './pages/RequestNew'
@@ -17,11 +19,21 @@ import DonorSetup from './pages/DonorSetup'
 import PlaceholderPage from './pages/PlaceholderPage'
 
 export default function App() {
+  const authStatus = useAuthStore((s) => s.status)
+
   useEffect(() => {
     // A token saved on an earlier visit: load that user once at start-up.
     const { status, loadMe } = useAuthStore.getState()
     if (status === 'loading') loadMe().catch(() => {})
   }, [])
+
+  // Live updates while signed in; the connection closes on log out.
+  useEffect(() => {
+    const token = tokenStorage.get()
+    if (authStatus !== 'signedIn' || !token) return
+    connectRealtime(token)
+    return disconnectRealtime
+  }, [authStatus])
 
   return (
     <Routes>

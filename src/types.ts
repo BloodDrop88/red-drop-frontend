@@ -74,6 +74,8 @@ export interface BloodRequest {
   reachedStage?: 'pending' | 'verified' | 'responding'
   expiresAt?: string
   alertedCount?: number
+  // A donor is on the way but nobody answered "Did you receive the blood?" for 24 hours: an admin decides.
+  stale?: boolean
   unitsConfirmed?: number
   respondingCount?: number
   hospitalPhone?: string

@@ -16,11 +16,13 @@ interface RequestState {
   // Returns null when the request does not exist or this user may not see it.
   fetchOne: (id: string) => Promise<BloodRequest | null>
   fetchMine: () => Promise<void>
-  fetchForAdmin: (status?: requestsApi.AdminRequestFilter) => Promise<void>
+  fetchForAdmin: (status?: requestsApi.AdminRequestFilter, options?: { stale?: boolean }) => Promise<void>
   createRequest: (input: requestsApi.NewRequestBody, document?: File) => Promise<BloodRequest>
   cancel: (id: string) => Promise<void>
   approve: (id: string) => Promise<void>
   reject: (id: string, reason: string) => Promise<void>
+  confirmWaiting: (id: string) => Promise<void>
+  closeStale: (id: string) => Promise<void>
 }
 
 // Replace cached copies with fresh ones and add new ones.
@@ -68,8 +70,8 @@ export const useRequestStore = create<RequestState>()((set, get) => {
       set({ requests: upsert(get().requests, mine) })
     },
 
-    fetchForAdmin: async (status) => {
-      const list = (await requestsApi.listForAdmin(status)).map(requestsApi.toBloodRequest)
+    fetchForAdmin: async (status, options) => {
+      const list = (await requestsApi.listForAdmin(status, options)).map(requestsApi.toBloodRequest)
       set({ requests: upsert(get().requests, list) })
     },
 
@@ -82,6 +84,12 @@ export const useRequestStore = create<RequestState>()((set, get) => {
     },
     reject: async (id, reason) => {
       await saveFrom(requestsApi.rejectRequest(id, reason))
+    },
+    confirmWaiting: async (id) => {
+      await saveFrom(requestsApi.confirmWaiting(id))
+    },
+    closeStale: async (id) => {
+      await saveFrom(requestsApi.closeStale(id))
     },
   }
 })

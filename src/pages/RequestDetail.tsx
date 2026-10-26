@@ -24,6 +24,8 @@ export default function RequestDetail() {
   const approve = useRequestStore((s) => s.approve)
   const reject = useRequestStore((s) => s.reject)
   const cancel = useRequestStore((s) => s.cancel)
+  const confirmWaiting = useRequestStore((s) => s.confirmWaiting)
+  const closeStale = useRequestStore((s) => s.closeStale)
   const responses = useResponseStore((s) => s.responses)
   const respond = useResponseStore((s) => s.respond)
   const withdraw = useResponseStore((s) => s.withdraw)
@@ -165,8 +167,11 @@ export default function RequestDetail() {
       {isAdmin ? (
         <AdminActions
           status={request.status}
+          stale={!!request.stale && isOpen(request)}
           onApprove={() => run(() => approve(request.id))}
           onReject={(reason) => run(() => reject(request.id, reason))}
+          onConfirmWaiting={() => run(() => confirmWaiting(request.id))}
+          onCloseStale={() => run(() => closeStale(request.id))}
         />
       ) : isMine ? (
         <OwnerActions
@@ -223,16 +228,48 @@ export default function RequestDetail() {
 
 function AdminActions({
   status,
+  stale,
   onApprove,
   onReject,
+  onConfirmWaiting,
+  onCloseStale,
 }: {
   status: string
+  stale: boolean
   onApprove: () => void
   onReject: (reason: string) => void
+  onConfirmWaiting: () => void
+  onCloseStale: () => void
 }) {
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
 
+  if (stale) {
+    return (
+      <>
+        <Note tone="warn">
+          A donor is on the way, but nobody has answered "Did you receive the blood?" for 24 hours. Check with the
+          hospital, then confirm the waiting donations or close the request.
+        </Note>
+        <div className="flex gap-2.5">
+          <button
+            type="button"
+            onClick={onCloseStale}
+            className="flex-1 rounded-2xl border border-line py-3.5 text-sm font-semibold"
+          >
+            Close request
+          </button>
+          <button
+            type="button"
+            onClick={onConfirmWaiting}
+            className="flex-1 rounded-2xl bg-brand py-3.5 text-sm font-semibold text-white"
+          >
+            Confirm waiting donations
+          </button>
+        </div>
+      </>
+    )
+  }
   if (status !== 'pending') return null
   if (rejecting) {
     return (

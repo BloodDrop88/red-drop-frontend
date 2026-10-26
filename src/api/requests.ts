@@ -52,8 +52,20 @@ export function listMine() {
   return api<ApiRequest[]>('/me/requests')
 }
 
-export function listForAdmin(status?: AdminRequestFilter) {
-  return api<ApiRequest[]>(status ? `/admin/requests?status=${status}` : '/admin/requests')
+// `stale` keeps only requests waiting for an admin (the "Need confirmation" list).
+export function listForAdmin(status?: AdminRequestFilter, { stale = false }: { stale?: boolean } = {}) {
+  const query = new URLSearchParams({ ...(status && { status }), ...(stale && { stale: 'true' }) }).toString()
+  return api<ApiRequest[]>(query ? `/admin/requests?${query}` : '/admin/requests')
+}
+
+// Admin, on a stale request: confirm every donation still waiting.
+export function confirmWaiting(id: string) {
+  return api<ApiRequest>(`/admin/requests/${id}/confirm`, { method: 'POST' })
+}
+
+// Admin, on a stale request: close it as expired.
+export function closeStale(id: string) {
+  return api<ApiRequest>(`/admin/requests/${id}/close`, { method: 'POST' })
 }
 
 // With a hospital document the request goes as a multipart form (fields as text plus the file), otherwise as JSON.
@@ -105,6 +117,7 @@ export function toBloodRequest(r: ApiRequest): BloodRequest {
     reachedStage: r.reachedStage ?? undefined,
     expiresAt: r.expiresAt ?? undefined,
     alertedCount: r.alertedCount,
+    stale: r.stale,
     unitsConfirmed: r.unitsConfirmed,
     respondingCount: r.respondingCount,
     hospitalPhone: r.hospital.phone ?? undefined,

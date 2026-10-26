@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { BloodTypeAvatar } from '../components/ui/BloodTypeAvatar'
 import { UrgencyBadge } from '../components/ui/UrgencyBadge'
 import { useAuthStore } from '../stores/authStore'
-import { useRequestStore } from '../stores/requestStore'
+import { isOpen, useRequestStore } from '../stores/requestStore'
 import { timeAgo } from '../lib/format'
 
 // docs/project.md golden rule: admins verify users and requests — they are
@@ -16,8 +16,11 @@ export default function AdminHome() {
 
   useEffect(() => {
     fetchForAdmin('pending').catch(() => {})
+    fetchForAdmin(undefined, { stale: true }).catch(() => {})
   }, [fetchForAdmin])
   const pending = requests.filter((r) => r.status === 'pending')
+  // A donor is on the way but the requester never answered "Did you receive the blood?" (domain-rules.md).
+  const needConfirmation = requests.filter((r) => r.stale && isOpen(r))
 
   return (
     <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-7 pb-10 nav:max-w-[1100px] nav:pt-8 nav:pb-12">
@@ -34,8 +37,8 @@ export default function AdminHome() {
           <div className="mt-0.5 text-xs text-soft">Requests to review</div>
         </div>
         <div className="flex-1 rounded-2xl border border-line bg-surface px-3 py-3.5 text-center">
-          <div className="font-display text-xl font-bold">0</div>
-          <div className="mt-0.5 text-xs text-soft">Organizations to verify</div>
+          <div className="font-display text-xl font-bold">{needConfirmation.length}</div>
+          <div className="mt-0.5 text-xs text-soft">Need confirmation</div>
         </div>
       </div>
 
@@ -62,6 +65,39 @@ export default function AdminHome() {
                   <div className="mt-0.5 text-xs text-soft">Posted {timeAgo(r.createdAt)}</div>
                 </div>
                 <UrgencyBadge urgency={r.urgency} />
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-[15px] font-semibold">Need confirmation</h2>
+        {needConfirmation.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface py-12 text-center">
+            <p className="text-sm font-semibold">Nothing waiting</p>
+            <p className="text-xs text-soft">
+              Requests show up here when a donor is on the way but nobody answered "Did you receive the blood?" for 24 hours.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            {needConfirmation.map((r) => (
+              <Link
+                key={r.id}
+                to={`/requests/${r.id}`}
+                className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3.5"
+              >
+                <BloodTypeAvatar bloodType={r.bloodType} tone={r.urgency === 'normal' ? 'neutral' : 'brand'} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-semibold">{r.hospital}</div>
+                  <div className="mt-0.5 text-xs text-soft">
+                    {r.respondingCount ?? 0} donor{r.respondingCount === 1 ? '' : 's'} waiting for an answer
+                  </div>
+                </div>
+                <span className="rounded-lg bg-warning-tint px-2 py-1 text-[11px] font-semibold text-warning">
+                  No answer
+                </span>
               </Link>
             ))}
           </div>
