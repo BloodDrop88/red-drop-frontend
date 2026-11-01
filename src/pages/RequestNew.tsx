@@ -82,13 +82,13 @@ export default function RequestNew() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[22px] px-5 pt-7 pb-10">
+    <main className="mx-auto flex w-full max-w-[480px] sm:max-w-[600px] flex-1 flex-col gap-[22px] px-5 pt-7 pb-10">
       <div className="flex items-center gap-3.5">
         <button
           type="button"
           aria-label="Back"
           onClick={() => navigate(-1)}
-          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
         >
           <IconChevronLeft size={20} />
         </button>
@@ -201,13 +201,16 @@ export default function RequestNew() {
           {errors.document && <p className="mt-1.5 text-xs text-brand">{errors.document}</p>}
         </div>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-2xl bg-brand py-4 font-display text-[15px] font-semibold text-white disabled:opacity-60"
-        >
-          {submitting ? 'Sending…' : 'Send request'}
-        </button>
+        {/* Stays in reach on a phone while the form scrolls. */}
+        <div className="sticky bottom-0 -mx-5 bg-linear-to-t from-background from-70% to-transparent px-5 pt-3 pb-3 sm:static sm:mx-0 sm:bg-none sm:p-0">
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full rounded-2xl bg-brand py-4 font-display text-[15px] font-semibold text-white disabled:opacity-60"
+          >
+            {submitting ? 'Sending…' : 'Send request'}
+          </button>
+        </div>
       </form>
     </main>
   )

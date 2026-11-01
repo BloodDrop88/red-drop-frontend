@@ -69,7 +69,7 @@ export default function OrgHome() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-7 pb-10 nav:max-w-[1100px] nav:grid nav:grid-cols-[1.6fr_1fr] nav:items-start nav:gap-7 nav:pt-8 nav:pb-12">
+    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-7 pb-10 nav:max-w-none nav:px-8 nav:grid nav:grid-cols-[1.6fr_1fr] nav:items-start nav:gap-7 nav:pt-8 nav:pb-12">
       <div className="flex flex-col gap-6 nav:gap-5">
         <div>
           <h1 className="font-display text-[22px] font-semibold nav:text-2xl">Hi, {user.name.split(' ')[0]}</h1>
@@ -261,8 +261,8 @@ function WalkInButton({ label, primary, onClick }: { label: string; primary?: bo
       onClick={onClick}
       className={
         primary
-          ? 'rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white'
-          : 'rounded-lg border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink'
+          ? 'min-h-10 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white'
+          : 'min-h-10 rounded-lg border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink'
       }
     >
       {label}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import type { ApiDonation, DonationFilter } from '../api/organizations'
 import { BloodTypeAvatar } from '../components/ui/BloodTypeAvatar'
+import { FilterChips } from '../components/ui/FilterChips'
 import { Note } from '../components/ui/Note'
 import { cn, formatDate, formatTime } from '../lib/format'
 import { useAuthStore } from '../stores/authStore'
@@ -55,7 +56,7 @@ export default function Donations() {
   if (!membership) return <Navigate to="/" replace />
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-5 pt-7 pb-10 nav:max-w-[800px] nav:pt-8 nav:pb-12">
+    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-5 pt-7 pb-10 nav:max-w-none nav:px-8 nav:pt-8 nav:pb-12">
       <div>
         <h1 className="font-display text-[22px] font-semibold nav:text-2xl">Donations</h1>
         <p className="mt-1 text-[13px] text-soft">
@@ -71,22 +72,7 @@ export default function Donations() {
         <Metric value={donations?.summary.notCounted} label="Not counted" />
       </div>
 
-      <div role="group" aria-label="Filter donations" className="flex flex-wrap gap-1.5">
-        {FILTERS.map((f) => (
-          <button
-            key={f.value}
-            type="button"
-            aria-pressed={filter === f.value}
-            onClick={() => setFilter(f.value)}
-            className={cn(
-              'rounded-full border px-3 py-1.5 text-xs font-semibold',
-              filter === f.value ? 'border-brand bg-brand-tint text-brand-dark' : 'border-line bg-surface text-ink',
-            )}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+      <FilterChips aria-label="Filter donations" value={filter} onChange={setFilter} options={FILTERS} />
 
       {donations?.items.length === 0 && (
         <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface px-4 py-10 text-center">

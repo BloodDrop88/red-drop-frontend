@@ -57,7 +57,7 @@ export default function Home() {
   const nearby = requests.filter(isOpen).sort(byDistance).slice(0, 2)
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[26px] px-5 pt-7 pb-10 nav:grid nav:max-w-[1100px] nav:grid-cols-[1.6fr_1fr] nav:items-start nav:gap-7 nav:pt-8 nav:pb-12">
+    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[26px] px-5 pt-7 pb-10 nav:grid nav:max-w-none nav:px-8 nav:grid-cols-[1.6fr_1fr] nav:items-start nav:gap-7 nav:pt-8 nav:pb-12">
       <div className="flex flex-col gap-[26px] nav:gap-6">
         <div className="flex items-start justify-between">
           <div>
@@ -148,7 +148,7 @@ export default function Home() {
         </section>
 
         {donor && (
-          <Card className="hidden flex-col gap-3 p-[18px] nav:flex">
+          <Card className="flex flex-col gap-3 p-[18px]">
             <h2 className="text-[15px] font-semibold">Your impact</h2>
             <div className="flex gap-2.5">
               <ImpactStat value={donor.donations} label="Donations" />

@@ -20,7 +20,7 @@ export function BloodTypeChips({
           aria-pressed={value === bt}
           onClick={() => onChange(bt)}
           className={cn(
-            'rounded-xl border-[1.5px] py-2.5 text-center text-sm font-semibold',
+            'min-h-11 rounded-xl border-[1.5px] py-2.5 text-center text-sm font-semibold',
             value === bt ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink',
           )}
         >

@@ -20,7 +20,7 @@ export default function PlaceholderPage({ title, reference, showBack = false }: 
             type="button"
             aria-label="Back"
             onClick={() => navigate(-1)}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
           >
             <IconChevronLeft size={20} />
           </button>

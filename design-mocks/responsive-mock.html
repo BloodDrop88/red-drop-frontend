@@ -1,0 +1,1341 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Red Drop responsive mock</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap"
+    />
+    <style>
+      /* Tokens from docs/design-system.md */
+      :root {
+        --bg: #fbf5f3;
+        --surface: #fff;
+        --ink: #241c1a;
+        --soft: #7a6f6a;
+        --line: #ece1dd;
+        --brand: #c81e3a;
+        --brand-dark: #7a0f22;
+        --tint: #fbe2e6;
+        --neutral: #f1edea;
+        --green: #2f7d4f;
+        --green-tint: #e3f3e9;
+        --muted: #a79c96;
+        --amber: #854f0b;
+        --amber-tint: #faeeda;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #2b2523;
+        color: var(--ink);
+        font:
+          14px/1.45 Manrope,
+          system-ui,
+          sans-serif;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 2px solid var(--brand);
+        outline-offset: 2px;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        font-family: Sora, sans-serif;
+      }
+
+      /* ---------- Mock toolbar (not part of the app) ---------- */
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: #1c1715;
+        color: #eee;
+        padding: 10px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        border-bottom: 1px solid #000;
+      }
+      .bar b {
+        font-family: Sora;
+        color: #fff;
+      }
+      .group {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .group small {
+        color: #9a8f8a;
+        margin-right: 4px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .bar button {
+        background: #3a322f;
+        border: 0;
+        color: #ddd;
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+      }
+      .bar button[aria-pressed="true"] {
+        background: var(--brand);
+        color: #fff;
+      }
+      .stage {
+        padding: 20px 12px 60px;
+        display: flex;
+        justify-content: center;
+        overflow-x: auto;
+      }
+      .frame {
+        container: frame/inline-size;
+        position: relative;
+        background: var(--bg);
+        width: var(--w, 360px);
+        max-width: 100%;
+        min-height: 720px;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        transition: width 0.25s;
+      }
+      .wlabel {
+        color: #9a8f8a;
+        text-align: center;
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+
+      /* ---------- App ---------- */
+      .app {
+        min-height: 720px;
+        display: flex;
+        flex-direction: column;
+      }
+      .hdr {
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+      .hdr-in {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        max-width: 480px;
+        margin: 0 auto;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: 700 15px Sora;
+        color: var(--brand);
+      }
+      .drop {
+        width: 22px;
+        height: 24px;
+        color: var(--brand);
+      }
+      .pill {
+        font-size: 11px;
+        font-weight: 700;
+        background: var(--tint);
+        color: var(--brand);
+        padding: 3px 8px;
+        border-radius: 999px;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .circle {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        padding: 0;
+      }
+      .nav-inline {
+        display: none;
+      }
+      .nav-inline a {
+        padding: 8px 14px;
+        border-radius: 10px;
+        font-weight: 500;
+      }
+      .nav-inline a.on {
+        color: var(--brand);
+        font-weight: 700;
+        background: var(--tint);
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.35);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+        z-index: 40;
+      }
+      .drawer {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 78%;
+        max-width: 300px;
+        background: var(--surface);
+        transform: translateX(100%);
+        transition: transform 0.25s;
+        z-index: 50;
+        box-shadow: -2px 0 24px rgba(0, 0, 0, 0.15);
+        display: flex;
+        flex-direction: column;
+      }
+      .open .scrim {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .open .drawer {
+        transform: none;
+      }
+      .drawer a {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 14px 20px;
+        min-height: 48px;
+      }
+      .drawer a.on {
+        color: var(--brand);
+        font-weight: 700;
+      }
+      .drawer-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .page {
+        flex: 1;
+        width: 100%;
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 24px 16px 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .page.narrow {
+        max-width: 600px;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        min-width: 0;
+      }
+      .grid2 {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 16px;
+      }
+      .card.flat {
+        background: var(--bg);
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      .t-page {
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      .t-sec {
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .meta {
+        font-size: 12px;
+        color: var(--soft);
+      }
+      .ell {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .link {
+        color: var(--brand);
+        font-weight: 700;
+        font-size: 13px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .btn.primary {
+        background: var(--brand);
+        border-color: var(--brand);
+        color: #fff;
+      }
+      .btn.ghost-danger {
+        color: var(--brand);
+        border-color: var(--tint);
+        background: var(--tint);
+      }
+      .btn.green {
+        background: var(--green);
+        border-color: var(--green);
+        color: #fff;
+      }
+      .btn.block {
+        width: 100%;
+      }
+      .btn.sm {
+        min-height: 36px;
+        padding: 0 12px;
+        font-size: 13px;
+      }
+
+      .tag {
+        display: inline-flex;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 8px;
+        border-radius: 8px;
+        white-space: nowrap;
+      }
+      .tag.normal {
+        background: var(--neutral);
+        color: var(--soft);
+      }
+      .tag.urgent {
+        background: var(--tint);
+        color: var(--brand);
+      }
+      .tag.critical {
+        background: var(--brand-dark);
+        color: #fff;
+      }
+      .tag.pending {
+        background: var(--amber-tint);
+        color: var(--amber);
+      }
+      .tag.ok {
+        background: var(--green-tint);
+        color: var(--green);
+      }
+      .bt {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: var(--neutral);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 700 13px Sora;
+        flex-shrink: 0;
+      }
+      .bt.u {
+        background: var(--tint);
+        color: var(--brand);
+      }
+      .bt.c {
+        background: var(--brand-dark);
+        color: #fff;
+      }
+
+      .toggle {
+        width: 46px;
+        height: 27px;
+        border-radius: 14px;
+        background: var(--brand);
+        position: relative;
+        flex-shrink: 0;
+        border: 0;
+        padding: 0;
+      }
+      .toggle::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 22px;
+        width: 21px;
+        height: 21px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      .hero {
+        background: var(--brand);
+        color: #fff;
+        border-radius: 20px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+      }
+      .hero h2 {
+        font-size: 21px;
+        line-height: 1.3;
+        font-weight: 600;
+      }
+      .hero .chip {
+        background: rgba(255, 255, 255, 0.18);
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .hero .btn {
+        background: #fff;
+        color: var(--brand);
+        border-color: #fff;
+      }
+      /* Fix: reference used 4 x 96px fixed, which overflows below ~420px */
+      .quick {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+      .quick a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        text-align: center;
+        padding: 4px 0;
+      }
+      .quick span.ic {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--brand);
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+        gap: 10px;
+      }
+      .stat {
+        background: var(--bg);
+        border-radius: 12px;
+        padding: 12px 6px;
+        text-align: center;
+      }
+      .stat b {
+        display: block;
+        font: 700 18px Sora;
+      }
+      .stat small {
+        font-size: 11px;
+        color: var(--soft);
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .field label,
+      .lbl {
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .input {
+        min-height: 46px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        padding: 0 14px;
+        width: 100%;
+      }
+      textarea.input {
+        padding: 12px 14px;
+        min-height: 96px;
+        resize: vertical;
+      }
+      .chips {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+      .chip-b {
+        min-height: 46px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 12px;
+        font: 700 14px Sora;
+      }
+      .chip-b.sel {
+        background: var(--tint);
+        border-color: var(--brand);
+        color: var(--brand);
+      }
+      .seg {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        background: var(--neutral);
+        border-radius: 12px;
+        padding: 3px;
+        gap: 3px;
+      }
+      .seg button {
+        border: 0;
+        background: transparent;
+        min-height: 40px;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--soft);
+      }
+      .seg button.on {
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      }
+      .stepper {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .stepper button {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        font-size: 20px;
+      }
+      .stepper b {
+        font: 700 20px Sora;
+        min-width: 28px;
+        text-align: center;
+      }
+      .drop-zone {
+        border: 1.5px dashed var(--line);
+        border-radius: 14px;
+        padding: 18px;
+        text-align: center;
+        color: var(--soft);
+        background: var(--surface);
+      }
+      .note {
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-size: 13px;
+      }
+      .note.info {
+        background: var(--neutral);
+      }
+      .note.warn {
+        background: var(--amber-tint);
+        color: var(--amber);
+      }
+      .note.ok {
+        background: var(--green-tint);
+        color: var(--green);
+      }
+      .sticky-cta {
+        position: sticky;
+        bottom: 0;
+        background: linear-gradient(to top, var(--bg) 70%, transparent);
+        padding: 12px 0 4px;
+      }
+
+      .timeline {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 0;
+        text-align: center;
+      }
+      .step {
+        position: relative;
+        font-size: 10.5px;
+        color: var(--soft);
+        padding-top: 30px;
+        line-height: 1.2;
+      }
+      .step::before {
+        content: "";
+        position: absolute;
+        top: 10px;
+        left: -50%;
+        width: 100%;
+        height: 2px;
+        background: var(--line);
+      }
+      .step:first-child::before {
+        display: none;
+      }
+      .step i {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        margin-left: -11px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid var(--line);
+        background: var(--surface);
+        z-index: 1;
+      }
+      .step.done {
+        color: var(--ink);
+      }
+      .step.done::before {
+        background: var(--green);
+      }
+      .step.done i {
+        background: var(--green);
+        border-color: var(--green);
+      }
+      .step.cur {
+        color: var(--brand);
+        font-weight: 700;
+      }
+      .step.cur::before {
+        background: var(--green);
+      }
+      .step.cur i {
+        border-color: var(--brand);
+        background: var(--brand);
+        box-shadow: 0 0 0 4px var(--tint);
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px 12px;
+      }
+      .facts dt {
+        font-size: 12px;
+        color: var(--soft);
+      }
+      .facts dd {
+        margin: 2px 0 0;
+        font-weight: 700;
+      }
+
+      /* map placeholder */
+      .map {
+        position: relative;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        overflow: hidden;
+        background: #efe7e3;
+        min-height: 320px;
+        height: 100%;
+      }
+      .map svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .pin {
+        position: absolute;
+        transform: translate(-50%, -100%);
+        background: var(--brand);
+        color: #fff;
+        font: 700 11px Sora;
+        padding: 4px 8px;
+        border-radius: 10px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      }
+      .pin.n {
+        background: var(--ink);
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+      }
+      .tabs button {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 999px;
+        min-height: 36px;
+        padding: 0 14px;
+        font-weight: 600;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .tabs button.on {
+        background: var(--ink);
+        color: #fff;
+        border-color: var(--ink);
+      }
+
+      .req {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .req .act {
+        width: 100%;
+      }
+      .mobile-only {
+        display: block;
+      }
+      .desk-only {
+        display: none;
+      }
+      .split .mapcol {
+        display: none;
+      }
+      .split.showmap .listcol {
+        display: none;
+      }
+      .split.showmap .mapcol {
+        display: block;
+      }
+      .split .mapcol .map {
+        min-height: 480px;
+      }
+      .tbl {
+        display: none;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .tile {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+      }
+      .tile b {
+        display: block;
+        font: 700 24px Sora;
+      }
+      .tile small {
+        color: var(--soft);
+        font-size: 12px;
+      }
+      .bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        height: 110px;
+      }
+      .bars div {
+        flex: 1;
+        background: var(--tint);
+        border-radius: 6px 6px 0 0;
+        position: relative;
+      }
+      .bars div.hi {
+        background: var(--brand);
+      }
+      .bars-l {
+        display: flex;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .bars-l span {
+        flex: 1;
+        text-align: center;
+        font-size: 11px;
+        color: var(--soft);
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .actions .btn {
+        flex: 1 1 140px;
+      }
+
+      /* ---------- Breakpoints driven by the frame width (container queries) ---------- */
+      @container frame (min-width:480px) {
+        .req .act {
+          width: auto;
+          margin-left: auto;
+        }
+        .tiles {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .tbl-wrap .tile-like {
+          display: block;
+        }
+      }
+      @container frame (min-width:600px) {
+        .page {
+          padding: 32px 24px 56px;
+        }
+        .facts {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+      @container frame (min-width:860px) {
+        .hdr-in {
+          max-width: 1100px;
+          padding: 10px 24px;
+        }
+        .hamb {
+          display: none;
+        }
+        .nav-inline {
+          display: flex;
+          gap: 4px;
+          margin-left: 12px;
+        }
+        .drawer,
+        .scrim {
+          display: none;
+        }
+        .page {
+          max-width: 1100px;
+        }
+        .page.narrow {
+          max-width: 600px;
+        }
+        .grid2 {
+          display: grid;
+          grid-template-columns: 1.6fr 1fr;
+          gap: 28px;
+          align-items: start;
+        }
+        .grid2.even {
+          grid-template-columns: 1fr 1fr;
+        }
+        .col {
+          gap: 24px;
+        }
+        .split {
+          display: grid;
+          grid-template-columns: minmax(380px, 460px) 1fr;
+          gap: 24px;
+          align-items: start;
+        }
+        .split .mapcol {
+          display: block;
+          position: sticky;
+          top: 76px;
+          height: calc(100vh - 120px);
+          min-height: 520px;
+          max-height: 720px;
+        }
+        .split .mapcol .map {
+          height: 100%;
+        }
+        .split.showmap .listcol {
+          display: flex;
+        }
+        .mobile-only {
+          display: none;
+        }
+        .desk-only {
+          display: block;
+        }
+        .tbl {
+          display: block;
+        }
+        .cards-only {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <b>Red Drop · responsive mock</b>
+      <div class="group" id="screens"><small>Screen</small></div>
+      <div class="group" id="widths"><small>Width</small></div>
+    </div>
+    <div class="stage">
+      <div>
+        <div class="wlabel" id="wlabel"></div>
+        <div class="frame" id="frame"></div>
+      </div>
+    </div>
+
+    <script>
+      const $ = (s, r = document) => r.querySelector(s);
+      const P = {
+        drop: '<path d="M12 2s7 7.5 7 12a7 7 0 1 1-14 0c0-4.5 7-12 7-12z"/>',
+        home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/>',
+        list: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M8 10h8"/><path d="M8 14h8"/>',
+        bank: '<path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+        user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>',
+        bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+        menu: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+        x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+        back: '<path d="M15 6l-6 6 6 6"/>',
+        chev: '<path d="M9 6l6 6-6 6"/>',
+        cal: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16"/><path d="M8 3v4"/><path d="M16 3v4"/>',
+        org: '<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/>',
+        up: '<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/>',
+        search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+        chart:
+          '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
+      };
+      const ic = (n, s = 18) =>
+        `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+      const dropLogo =
+        '<svg class="drop" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2s7 7.5 7 12a7 7 0 1 1-14 0c0-4.5 7-12 7-12z"/></svg>';
+
+      const NAV = {
+        donor: [
+          ["Home", "home", "home"],
+          ["Requests", "list", "requests"],
+          ["Blood banks", "bank", "banks"],
+          ["Profile", "user", "profile"],
+        ],
+        staff: [
+          ["Home", "home", "staff"],
+          ["Requests", "list", "requests"],
+          ["Donations", "cal", "staff"],
+          ["Organization", "org", "staff"],
+          ["Profile", "user", "profile"],
+        ],
+        admin: [
+          ["Dashboard", "chart", "admin"],
+          ["All requests", "list", "admin"],
+          ["Organizations", "org", "admin"],
+        ],
+      };
+      const state = {
+        screen: "home",
+        w: 360,
+        map: false,
+        drawer: false,
+        role: "donor",
+        tab: "review",
+      };
+
+      function header(active, persona = "donor") {
+        const items = NAV[persona];
+        const pill =
+          persona === "donor"
+            ? ""
+            : `<span class="pill">${persona === "staff" ? "Hospital staff" : "Admin"}</span>`;
+        return `<header class="hdr"><div class="hdr-in">
+    <a class="logo" href="#">${dropLogo}Red Drop</a>${pill}
+    <nav class="nav-inline" aria-label="Main">${items.map((i) => `<a href="#" class="${i[0] === active ? "on" : ""}">${i[0]}</a>`).join("")}</nav>
+    <span class="spacer"></span>
+    <button class="circle hamb" data-act="drawer" aria-label="Open menu">${ic("menu")}</button>
+  </div></header>
+  <div class="scrim" data-act="drawer"></div>
+  <aside class="drawer" aria-label="Menu"><div class="drawer-top"><span class="logo">${dropLogo}Red Drop</span>
+    <button class="circle" style="width:36px;height:36px" data-act="drawer" aria-label="Close menu">${ic("x", 16)}</button></div>
+    ${items.map((i) => `<a href="#" class="${i[0] === active ? "on" : ""}">${ic(i[1])}${i[0]}</a>`).join("")}</aside>`;
+      }
+      const shell = (active, persona, body, narrow) =>
+        `<div class="app ${state.drawer ? "open" : ""}">${header(active, persona)}<main class="page ${narrow ? "narrow" : ""}">${body}</main></div>`;
+      const back = (t) =>
+        `<div class="row"><button class="circle" aria-label="Back">${ic("back")}</button><h1 class="t-page" style="font-size:20px">${t}</h1></div>`;
+      const tag = (k, t) => `<span class="tag ${k}">${t}</span>`;
+      const bt = (t, k = "") => `<span class="bt ${k}">${t}</span>`;
+
+      const REQS = [
+        [
+          "O+",
+          "u",
+          "Calmette Hospital",
+          "3.2 km · 12 min ago",
+          "urgent",
+          "Urgent",
+          "2 units",
+          "Respond",
+        ],
+        [
+          "A-",
+          "",
+          "Khmer-Soviet Hospital",
+          "5.1 km · 40 min ago",
+          "normal",
+          "Normal",
+          "1 unit",
+          "View",
+        ],
+        [
+          "B+",
+          "c",
+          "Preah Kossamak Hospital",
+          "6.8 km · 1 h ago",
+          "critical",
+          "Critical",
+          "3 units",
+          "Responded",
+        ],
+        [
+          "O-",
+          "u",
+          "Royal Phnom Penh Hospital",
+          "8.4 km · 2 h ago",
+          "urgent",
+          "Urgent",
+          "1 unit",
+          "Respond",
+        ],
+      ];
+      const reqCard = (
+        r,
+      ) => `<article class="card req">${bt(r[0], r[1])}<div class="grow"><div class="ell" style="font-weight:700">${r[2]}</div><div class="meta">${r[3]} · ${r[6]}</div></div>${tag(r[4], r[5])}
+  <div class="act">${r[7] === "Respond" ? '<button class="btn primary block">Respond</button>' : r[7] === "Responded" ? '<button class="btn block" disabled style="color:var(--green)">Responded</button>' : '<button class="btn block">View</button>'}</div></article>`;
+
+      const mapBox = (
+        pins,
+      ) => `<div class="map" role="img" aria-label="Map of nearby hospitals"><svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice"><rect width="400" height="500" fill="#EFE7E3"/>
+ <path d="M-10 120 C120 140 200 80 420 150" stroke="#fff" stroke-width="14" fill="none"/><path d="M60 -10 C90 160 150 300 120 510" stroke="#fff" stroke-width="10" fill="none"/>
+ <path d="M-10 360 C140 320 260 400 420 330" stroke="#fff" stroke-width="12" fill="none"/><path d="M300 -10 C280 150 330 300 310 510" stroke="#fff" stroke-width="8" fill="none"/>
+ <path d="M-10 250 L420 230" stroke="#F6EFEC" stroke-width="6"/><ellipse cx="330" cy="420" rx="70" ry="40" fill="#DDE9E1"/></svg>
+ ${pins.map((p) => `<span class="pin ${p[3] || ""}" style="left:${p[0]}%;top:${p[1]}%">${p[2]}</span>`).join("")}
+ <span class="pin n" style="left:50%;top:58%;background:var(--green)">You</span></div>`;
+
+      /* ---------- Screens ---------- */
+      const S = {};
+      S.home = () =>
+        shell(
+          "Home",
+          "donor",
+          `<div class="grid2">
+ <div class="col">
+  <div class="row between"><div><h1 class="t-page">Hi, Sophea</h1><div class="meta">O+ · Phnom Penh</div></div>
+   <button class="circle" aria-label="Notifications" style="position:relative">${ic("bell", 20)}<span style="position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:var(--brand);border:2px solid var(--bg)"></span></button></div>
+  <div class="card row between"><div class="row"><span class="bt u">${ic("drop")}</span><div><div style="font-weight:700">Available to donate</div><div class="meta">Visible to nearby requests</div></div></div><button class="toggle" role="switch" aria-checked="true" aria-label="Available to donate"></button></div>
+  <a class="hero" href="#"><span class="chip">URGENT · O+ NEEDED</span><h2>Blood needed 3.2 km away</h2><div style="opacity:.85;font-size:13px">Calmette Hospital · posted 12 min ago</div><span class="btn">View request ${ic("chev", 16)}</span></a>
+  <div><div class="t-sec" style="margin-bottom:12px">Quick actions</div><div class="quick">
+   <a href="#"><span class="ic">${ic("drop", 24)}</span>Request blood</a><a href="#"><span class="ic">${ic("bank", 24)}</span>Blood bank</a>
+   <a href="#"><span class="ic">${ic("cal", 24)}</span>History</a><a href="#"><span class="ic">${ic("user", 24)}</span>Community</a></div></div>
+ </div>
+ <div class="col">
+  <div class="card"><div class="row between" style="margin-bottom:12px"><span class="t-sec">Nearby requests</span><a class="link" href="#">See all</a></div>
+   <div class="col" style="gap:10px">${REQS.slice(0, 3)
+     .map(
+       (r) =>
+         `<div class="card flat row" style="padding:12px">${bt(r[0], r[1])}<div class="grow"><div class="ell" style="font-weight:700">${r[2]}</div><div class="meta">${r[3]}</div></div>${tag(r[4], r[5])}</div>`,
+     )
+     .join("")}</div></div>
+  <div class="card"><div class="t-sec" style="margin-bottom:12px">Your impact</div><div class="stats"><div class="stat"><b>7</b><small>Donations</small></div><div class="stat"><b>21</b><small>Lives impacted</small></div><div class="stat"><b>3</b><small>Months since last</small></div></div></div>
+ </div></div>`,
+        );
+
+      S.requests = () =>
+        shell(
+          "Requests",
+          "donor",
+          `<div class="row between"><h1 class="t-page">Requests</h1><button class="btn primary sm">Request blood</button></div>
+ <div class="tabs" role="tablist"><button class="on">All</button><button>Matches me</button><button>Urgent</button><button>Within 5 km</button></div>
+ <div class="seg mobile-only" role="tablist"><button class="${state.map ? "" : "on"}" data-act="map0">List</button><button class="${state.map ? "on" : ""}" data-act="map1">Map</button></div>
+ <div class="split ${state.map ? "showmap" : ""}"><div class="col listcol" style="gap:12px">${REQS.map(reqCard).join("")}</div>
+ <div class="mapcol">${mapBox([
+   [38, 40, "O+ 3.2"],
+   [70, 30, "A- 5.1", "n"],
+   [24, 72, "B+ 6.8"],
+   [78, 68, "O- 8.4"],
+ ])}</div></div>`,
+        );
+
+      S.detail = () => {
+        const r = state.role;
+        const actions = {
+          donor: `<div class="note info">Your blood type (O+) can donate for O+.</div><div class="actions"><button class="btn primary">Yes, I can donate</button><button class="btn">Not now</button></div>`,
+          requester: `<div class="row between"><span class="t-sec">Donors on the way</span>${tag("normal", "2 of 3")}</div>
+   ${["Dara S. · O+", "Vanna K. · O-"].map((n) => `<div class="card flat col" style="gap:10px"><div class="row">${bt(n.slice(0, 1))}<div class="grow"><b>${n}</b><div class="meta">Responded 40 min ago</div></div></div><div class="actions"><button class="btn green sm">Yes, received</button><button class="btn sm">Not yet</button></div></div>`).join("")}
+   <button class="btn ghost-danger block">Cancel request</button>`,
+          admin: `<div class="note warn">Document not yet verified. Check the hospital slip before approving.</div><div class="actions"><button class="btn primary">Approve and alert donors</button><button class="btn ghost-danger">Reject</button></div>`,
+        }[r];
+        return shell(
+          "Requests",
+          "donor",
+          `${back("Request details")}
+ <div class="seg" style="max-width:360px" aria-label="View as (mock only)">${["donor", "requester", "admin"].map((k) => `<button class="${r === k ? "on" : ""}" data-role="${k}">${k[0].toUpperCase() + k.slice(1)} view</button>`).join("")}</div>
+ <div class="card col" style="gap:16px"><div class="row">${bt("O+", "u")}<div class="grow"><h2 style="font-size:18px">Calmette Hospital</h2><div class="meta">Posted by Dara Sok, nurse · 12 min ago</div></div>${tag("urgent", "Urgent")}</div>
+  <dl class="facts" style="margin:0"><div><dt>Blood type</dt><dd>O+</dd></div><div><dt>Units</dt><dd>2 (1 confirmed)</dd></div><div><dt>Distance</dt><dd>3.2 km</dd></div><div><dt>Deadline</dt><dd>5 h left</dd></div></dl>
+  <div class="card flat row">${ic("list")}<div class="grow"><div style="font-weight:700">hospital-slip.pdf</div><div class="meta">Verified document</div></div><a class="link" href="#">Open</a></div></div>
+ <div class="card col" style="gap:16px"><span class="t-sec">Progress</span><div class="timeline">
+  <div class="step done"><i></i>Submitted</div><div class="step done"><i></i>In review</div><div class="step done"><i></i>Verified</div><div class="step cur"><i></i>Responding<br><span class="meta" style="font-size:10px">2 of 3</span></div><div class="step"><i></i>Fulfilled</div></div></div>
+ <div class="card col" style="gap:14px">${actions}</div>`,
+          true,
+        );
+      };
+
+      S.new = () =>
+        shell(
+          "Requests",
+          "donor",
+          `${back("Request blood")}
+ <div class="field"><span class="lbl">Blood type needed</span><div class="chips">${["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((b) => `<button class="chip-b ${b === "O+" ? "sel" : ""}">${b}</button>`).join("")}</div></div>
+ <div class="field"><span class="lbl">Urgency</span><div class="seg"><button>Normal</button><button class="on">Urgent</button><button>Critical</button></div></div>
+ <div class="field"><span class="lbl">Units needed</span><div class="stepper"><button aria-label="Fewer">−</button><b>2</b><button aria-label="More">+</button></div></div>
+ <div class="field"><label for="h">Hospital</label><select id="h" class="input"><option>Calmette Hospital</option></select></div>
+ <div class="field"><label for="n">Notes <span class="meta">(optional)</span></label><textarea id="n" class="input" placeholder="Ward, patient contact, anything donors should know"></textarea></div>
+ <div class="field"><span class="lbl">Hospital document</span><div class="drop-zone">${ic("up", 22)}<div style="font-weight:700;margin-top:6px;color:var(--ink)">Add a photo or PDF</div><div class="meta">JPG, PNG or PDF, up to 5 MB</div></div>
+  <div class="note info">Admin checks this before donors are alerted. Active hospital staff can skip it.</div></div>
+ <div class="sticky-cta"><button class="btn primary block">Send request</button></div>`,
+          true,
+        );
+
+      S.banks = () =>
+        shell(
+          "Blood banks",
+          "donor",
+          `<h1 class="t-page">Blood banks</h1>
+ <div class="row"><div class="grow" style="position:relative"><input class="input" placeholder="Search by name or area" aria-label="Search blood banks" style="padding-left:40px"><span style="position:absolute;left:13px;top:13px;color:var(--soft)">${ic("search")}</span></div></div>
+ <div class="tabs"><button class="on">All</button><button>Open now</button><button>Partner banks</button></div>
+ <div class="seg mobile-only"><button class="${state.map ? "" : "on"}" data-act="map0">List</button><button class="${state.map ? "on" : ""}" data-act="map1">Map</button></div>
+ <div class="split ${state.map ? "showmap" : ""}"><div class="col listcol" style="gap:12px">
+ ${[
+   ["National Blood Transfusion Center", "2.1 km", "Open · until 8 pm", 1],
+   ["Calmette Hospital blood bank", "3.2 km", "Open · 24 hours", 1],
+   ["Red Cross Phnom Penh", "4.6 km", "Closed · opens 7 am", 0],
+ ]
+   .map(
+     (
+       b,
+     ) => `<article class="card col" style="gap:12px"><div class="row"><span class="bt u">${ic("bank")}</span><div class="grow"><div style="font-weight:700">${b[0]}</div><div class="meta">${b[1]} · ${b[2]}</div></div>${b[3] ? tag("ok", "Partner") : tag("normal", "Listed")}</div>
+ <div class="actions"><button class="btn sm">Directions</button><button class="btn sm">Call</button>${b[3] ? '<button class="btn primary sm">Donate here</button>' : ""}</div></article>`,
+   )
+   .join("")}</div>
+ <div class="mapcol">${mapBox([
+   [35, 38, "NBTC"],
+   [68, 30, "Calmette"],
+   [25, 74, "Red Cross", "n"],
+ ])}</div></div>`,
+        );
+
+      S.profile = () =>
+        shell(
+          "Profile",
+          "donor",
+          `<h1 class="t-page">Profile</h1><div class="grid2 even"><div class="col">
+ <div class="card row">${bt("SC", "u")}<div class="grow"><div style="font-weight:700;font-size:16px">Sophea Chan</div><div class="meta">010 000 004 · O+ · Daun Penh</div></div><button class="btn sm">Edit</button></div>
+ <div class="stats"><div class="stat"><b>7</b><small>Donations</small></div><div class="stat"><b>21</b><small>Lives impacted</small></div><div class="stat"><b>O+</b><small>Blood type</small></div></div>
+ <div class="card row between"><div><div style="font-weight:700">Available to donate</div><div class="meta">Turn off while you recover</div></div><button class="toggle" role="switch" aria-checked="true" aria-label="Available"></button></div></div>
+ <div class="col"><div class="card col" style="gap:12px"><div class="row"><span class="bt" style="background:var(--green-tint);color:var(--green)">${ic("bell")}</span><div class="grow"><div style="font-weight:700">Telegram</div><div class="meta">Alerts and confirmations</div></div>${tag("ok", "Connected")}</div></div>
+ <a class="card row" href="#">${ic("org")}<div class="grow"><div style="font-weight:700">Organization</div><div class="meta">Not a member</div></div>${ic("chev")}</a>
+ <button class="btn ghost-danger block">Log out</button></div></div>`,
+        );
+
+      const auth = (step, title, sub, body) =>
+        `<div class="app"><main class="page narrow" style="justify-content:center;min-height:720px"><div class="col" style="align-items:center;text-align:center;gap:6px"><span style="color:var(--brand)">${dropLogo.replace('class="drop"', 'style="width:44px;height:48px"')}</span><div class="meta">Step ${step} of 3</div><h1 class="t-page">${title}</h1><div class="meta">${sub}</div></div><div class="card col" style="gap:16px">${body}</div></main></div>`;
+      S.signup = () =>
+        auth(
+          1,
+          "Create your account",
+          "Join donors and hospitals across Phnom Penh",
+          `
+ <div class="field"><label for="a">Full name</label><input id="a" class="input" placeholder="Sophea Chan"></div>
+ <div class="field"><label for="b">Phone or email</label><input id="b" class="input" placeholder="010 000 004"></div>
+ <div class="field"><label for="c">Password</label><input id="c" type="password" class="input" placeholder="At least 8 characters"></div>
+ <button class="btn primary block">Continue</button><div class="meta" style="text-align:center">Already have an account? <a class="link" href="#">Log in</a></div>`,
+        );
+      S.role = () =>
+        auth(
+          2,
+          "How will you use Red Drop?",
+          "You can change this later",
+          `
+ <button class="card flat row" style="text-align:left;border-color:var(--brand)">${bt("", "u").replace("></span>", ">" + ic("drop") + "</span>")}<div class="grow"><b>I want to donate blood</b><div class="meta">Get alerts for nearby requests</div></div>${ic("chev")}</button>
+ <button class="card flat row" style="text-align:left">${bt("").replace("></span>", ">" + ic("org") + "</span>")}<div class="grow"><b>I represent a hospital or blood bank</b><div class="meta">Post and confirm requests</div></div>${ic("chev")}</button>`,
+        );
+      S.donor = () =>
+        auth(
+          3,
+          "Set up your donor profile",
+          "Helps us alert you only when it matters",
+          `
+ <div class="field"><span class="lbl">Blood type</span><div class="chips">${["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((b) => `<button class="chip-b ${b === "O+" ? "sel" : ""}">${b}</button>`).join("")}</div></div>
+ <div class="row" style="gap:10px"><div class="field grow"><label for="d">Age</label><input id="d" class="input" value="24"></div><div class="field grow"><label for="e">Weight (kg)</label><input id="e" class="input" value="58"></div></div>
+ <div class="field"><label for="f">Area</label><input id="f" class="input" value="Daun Penh"></div>
+ <button class="btn block">${ic("bank", 16)} Use my location</button>
+ <div class="note info">Connect Telegram after this step to receive alerts.</div><button class="btn primary block">Finish</button>`,
+        );
+
+      S.staff = () =>
+        shell(
+          "Home",
+          "staff",
+          `<div><h1 class="t-page">Calmette Hospital</h1><div class="meta">Hi, Dara · nurse</div></div>
+ <div class="tiles"><div class="tile"><b>2</b><small>Open requests</small></div><div class="tile"><b>3</b><small>Donors on the way</small></div><div class="tile"><b>1</b><small>Walk-ins waiting</small></div><div class="tile"><b>14</b><small>Donations this month</small></div></div>
+ <div class="grid2 even"><div class="card col" style="gap:12px"><span class="t-sec">Walk-ins at the desk</span>
+  <div class="card flat col" style="gap:10px"><div class="row">${bt("SC", "u")}<div class="grow"><b>Sophea C. · O+</b><div class="meta">Arrived 4 min ago</div></div></div><div class="actions"><button class="btn green sm">Donated</button><button class="btn sm">Not eligible today</button><button class="btn sm">Did not come</button></div></div></div>
+ <div class="card col" style="gap:12px"><span class="t-sec">Donors on the way</span>
+ ${["Dara S. · O+", "Vanna K. · O-"].map((n) => `<div class="card flat col" style="gap:10px"><div class="row">${bt(n[0])}<div class="grow"><b>${n}</b><div class="meta">For request O+ · responded 40 min ago</div></div></div><div class="actions"><button class="btn green sm">Yes, received</button><button class="btn sm">Not yet</button></div></div>`).join("")}</div></div>`,
+        );
+
+      S.admin = () =>
+        shell(
+          "Dashboard",
+          "admin",
+          `<h1 class="t-page">Dashboard</h1>
+ <div class="tiles"><div class="tile"><b>5</b><small>To review</small></div><div class="tile"><b>9</b><small>Open requests</small></div><div class="tile"><b>2</b><small>Need confirmation</small></div><div class="tile"><b>4</b><small>Orgs to verify</small></div></div>
+ <div class="grid2"><div class="col"><div class="tabs"><button class="on">Blood requests to review</button><button>Need confirmation</button></div>
+  <div class="cards-only col" style="gap:12px">${[
+    ["O+", "u", "Calmette Hospital", "Posted by Mean P. · 8 min ago", "Urgent"],
+    [
+      "AB-",
+      "c",
+      "Preah Kossamak",
+      "Posted by Rith S. · 25 min ago",
+      "Critical",
+    ],
+  ]
+    .map(
+      (r) =>
+        `<article class="card col" style="gap:12px"><div class="row">${bt(r[0], r[1])}<div class="grow"><b>${r[2]}</b><div class="meta">${r[3]}</div></div>${tag(r[1] === "c" ? "critical" : "urgent", r[4])}</div><div class="actions"><button class="btn primary sm">Approve</button><button class="btn sm">Review</button></div></article>`,
+    )
+    .join("")}</div>
+  <div class="tbl card" style="padding:0;overflow:hidden"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:var(--bg);text-align:left;color:var(--soft)"><th style="padding:12px 16px">Type</th><th>Hospital</th><th>Urgency</th><th>Posted</th><th></th></tr></thead><tbody>
+  ${[
+    ["O+", "Calmette Hospital", "urgent", "Urgent", "8 min"],
+    ["AB-", "Preah Kossamak", "critical", "Critical", "25 min"],
+    ["B+", "Khmer-Soviet", "normal", "Normal", "1 h"],
+  ]
+    .map(
+      (r) =>
+        `<tr style="border-top:1px solid var(--line)"><td style="padding:14px 16px"><b>${r[0]}</b></td><td>${r[1]}</td><td>${tag(r[2], r[3])}</td><td class="meta">${r[4]} ago</td><td style="text-align:right;padding-right:16px"><button class="btn primary sm">Approve</button></td></tr>`,
+    )
+    .join("")}</tbody></table></div></div>
+ <div class="card col" style="gap:12px"><span class="t-sec">Requests this week</span><div class="bars">${[40, 62, 35, 80, 55, 100, 45].map((h, i) => `<div class="${i === 5 ? "hi" : ""}" style="height:${h}%"></div>`).join("")}</div><div class="bars-l">${"MTWTFSS"
+   .split("")
+   .map((d) => `<span>${d}</span>`)
+   .join("")}</div></div></div>`,
+        );
+
+      const LIST = [
+        ["home", "Home"],
+        ["requests", "Requests"],
+        ["detail", "Request detail"],
+        ["new", "Request form"],
+        ["banks", "Blood banks"],
+        ["profile", "Profile"],
+        ["signup", "Sign up"],
+        ["role", "Choose role"],
+        ["donor", "Donor setup"],
+        ["staff", "Staff home"],
+        ["admin", "Admin dashboard"],
+      ];
+      const WIDTHS = [
+        [360, "Phone 360"],
+        [768, "Tablet 768"],
+        [1100, "Desktop 1100"],
+      ];
+
+      function render() {
+        $("#frame").style.setProperty("--w", state.w + "px");
+        $("#wlabel").textContent =
+          `${state.w}px wide · layout switches at 860px`;
+        $("#frame").innerHTML = S[state.screen]();
+        $("#screens").innerHTML =
+          "<small>Screen</small>" +
+          LIST.map(
+            (s) =>
+              `<button aria-pressed="${s[0] === state.screen}" data-screen="${s[0]}">${s[1]}</button>`,
+          ).join("");
+        $("#widths").innerHTML =
+          "<small>Width</small>" +
+          WIDTHS.map(
+            (w) =>
+              `<button aria-pressed="${w[0] === state.w}" data-w="${w[0]}">${w[1]}</button>`,
+          ).join("");
+      }
+      document.addEventListener("click", (e) => {
+        const t = e.target.closest(
+          "[data-screen],[data-w],[data-act],[data-role]",
+        );
+        if (!t) {
+          return;
+        }
+        if (t.dataset.screen) {
+          state.screen = t.dataset.screen;
+          state.drawer = false;
+          state.map = false;
+        } else if (t.dataset.w) state.w = +t.dataset.w;
+        else if (t.dataset.role) state.role = t.dataset.role;
+        else if (t.dataset.act === "drawer") state.drawer = !state.drawer;
+        else if (t.dataset.act === "map1") state.map = true;
+        else if (t.dataset.act === "map0") state.map = false;
+        render();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && state.drawer) {
+          state.drawer = false;
+          render();
+        }
+      });
+      render();
+    </script>
+  </body>
+</html>

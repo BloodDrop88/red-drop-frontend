@@ -6,7 +6,7 @@ import { StatusTag } from '../components/ui/StatusTag'
 import { BloodTypeAvatar } from '../components/ui/BloodTypeAvatar'
 import { RequestTimeline } from '../components/requests/RequestTimeline'
 import { canDonate, isEligible, nextEligibleDate } from '../lib/blood'
-import { formatDate, timeAgo } from '../lib/format'
+import { formatDate, formatDistance, timeAgo } from '../lib/format'
 import { useAuthStore } from '../stores/authStore'
 import { useDonorStore } from '../stores/donorStore'
 import { isOpen, useRequestStore } from '../stores/requestStore'
@@ -55,14 +55,14 @@ export default function RequestDetail() {
 
   if (loading && !request) {
     return (
-      <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col items-center justify-center px-5 text-center">
+      <main className="mx-auto flex w-full max-w-[480px] sm:max-w-[600px] flex-1 flex-col items-center justify-center px-5 text-center">
         <p className="text-sm text-soft">Loading request…</p>
       </main>
     )
   }
   if (!request || !user) {
     return (
-      <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col items-center justify-center gap-2 px-5 text-center">
+      <main className="mx-auto flex w-full max-w-[480px] sm:max-w-[600px] flex-1 flex-col items-center justify-center gap-2 px-5 text-center">
         <p className="text-sm font-semibold">Request not found</p>
         <Link to="/requests" className="text-sm font-semibold text-brand">
           Back to requests
@@ -87,7 +87,7 @@ export default function RequestDetail() {
     try {
       const { url } = await getDocumentLink(request.id)
       if (tab) tab.location.href = url
-      else window.location.href = url
+      else window.location.assign(url)
     } catch (err) {
       tab?.close()
       setActionError(err instanceof Error ? err.message : 'Could not open the document.')
@@ -107,21 +107,17 @@ export default function RequestDetail() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[22px] px-5 pt-7 pb-10">
+    <main className="mx-auto flex w-full max-w-[480px] sm:max-w-[600px] flex-1 flex-col gap-[22px] px-5 pt-7 pb-10">
       <div className="flex items-center gap-3.5">
         <button
           type="button"
           aria-label="Back"
           onClick={() => navigate(-1)}
-          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
         >
           <IconChevronLeft size={20} />
         </button>
         <h1 className="font-display text-lg font-semibold">Request details</h1>
-      </div>
-
-      <div className="rounded-2xl border border-line bg-surface p-3.5">
-        <RequestTimeline request={request} />
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">
@@ -136,6 +132,12 @@ export default function RequestDetail() {
           </div>
           <StatusTag status={request.status} />
         </div>
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-3.5 border-b border-line p-3.5 sm:grid-cols-4">
+          <Fact label="Blood type" value={request.bloodType} />
+          <Fact label="Units needed" value={String(request.units)} />
+          <Fact label="Distance" value={request.distanceKm !== undefined ? formatDistance(request.distanceKm) ?? '-' : '-'} />
+          <Fact label="Urgency" value={request.urgency[0].toUpperCase() + request.urgency.slice(1)} />
+        </dl>
         {request.notes && (
           <div className="border-b border-line p-3.5">
             <div className="text-xs font-semibold text-soft">Notes</div>
@@ -162,6 +164,11 @@ export default function RequestDetail() {
           </div>
         )}
       </div>
+
+      <section className="rounded-2xl border border-line bg-surface p-3.5">
+        <h2 className="mb-3.5 text-[15px] font-semibold">Progress</h2>
+        <RequestTimeline request={request} />
+      </section>
 
       {actionError && <Note tone="bad">{actionError}</Note>}
 
@@ -253,18 +260,18 @@ function AdminActions({
           A donor is on the way, but nobody has answered "Did you receive the blood?" for 24 hours. Check with the
           hospital, then confirm the waiting donations or close the request.
         </Note>
-        <div className="flex gap-2.5">
+        <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
             onClick={onCloseStale}
-            className="flex-1 rounded-2xl border border-line py-3.5 text-sm font-semibold"
+            className="min-h-11 min-w-[140px] flex-1 rounded-2xl border border-line py-3.5 text-sm font-semibold"
           >
             Close request
           </button>
           <button
             type="button"
             onClick={onConfirmWaiting}
-            className="flex-1 rounded-2xl bg-brand py-3.5 text-sm font-semibold text-white"
+            className="min-h-11 min-w-[140px] flex-1 rounded-2xl bg-brand py-3.5 text-sm font-semibold text-white"
           >
             Confirm waiting donations
           </button>
@@ -286,11 +293,11 @@ function AdminActions({
           />
         </label>
         <p className="text-xs text-soft">The requester is told this reason.</p>
-        <div className="flex gap-2.5">
+        <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
             onClick={() => setRejecting(false)}
-            className="flex-1 rounded-2xl border border-line py-3.5 text-sm font-semibold"
+            className="min-h-11 min-w-[140px] flex-1 rounded-2xl border border-line py-3.5 text-sm font-semibold"
           >
             Back
           </button>
@@ -298,7 +305,7 @@ function AdminActions({
             type="button"
             disabled={!reason.trim()}
             onClick={() => onReject(reason.trim())}
-            className="flex-1 rounded-2xl bg-brand py-3.5 text-sm font-semibold text-white disabled:opacity-60"
+            className="min-h-11 min-w-[140px] flex-1 rounded-2xl bg-brand py-3.5 text-sm font-semibold text-white disabled:opacity-60"
           >
             Send rejection
           </button>
@@ -307,15 +314,15 @@ function AdminActions({
     )
   }
   return (
-    <div className="flex gap-2.5">
+    <div className="flex flex-wrap gap-2.5">
       <button
         type="button"
         onClick={() => setRejecting(true)}
-        className="flex-1 rounded-2xl border border-line py-3.5 text-sm font-semibold"
+        className="min-h-11 min-w-[140px] flex-1 rounded-2xl border border-line py-3.5 text-sm font-semibold"
       >
         Reject
       </button>
-      <button type="button" onClick={onApprove} className="flex-1 rounded-2xl bg-brand py-3.5 text-sm font-semibold text-white">
+      <button type="button" onClick={onApprove} className="min-h-11 min-w-[140px] flex-1 rounded-2xl bg-brand py-3.5 text-sm font-semibold text-white">
         Approve and alert donors
       </button>
     </div>
@@ -494,5 +501,14 @@ function OwnerActions({
     <Note tone="info">
       This request {request.status === 'cancelled' ? 'was cancelled.' : 'expired without being fulfilled.'}
     </Note>
+  )
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-soft">{label}</dt>
+      <dd className="mt-0.5 text-sm font-semibold">{value}</dd>
+    </div>
   )
 }

@@ -97,5 +97,5 @@ export function RequestMap({ requests }: { requests: BloodRequest[] }) {
   }, [requests, homeLat, homeLng, navigate])
 
   // `isolate` keeps Leaflet's high z-indexes under the page's header and drawer.
-  return <div ref={container} className="isolate h-[340px] overflow-hidden rounded-2xl border border-line bg-[#EFEAE4] nav:h-[520px]" />
+  return <div ref={container} className="isolate h-[340px] overflow-hidden rounded-2xl border border-line bg-[#EFEAE4] nav:h-[calc(100dvh-200px)] nav:max-h-[720px] nav:min-h-[480px]" />
 }

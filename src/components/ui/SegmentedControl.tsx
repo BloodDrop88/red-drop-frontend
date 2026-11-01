@@ -21,7 +21,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, .
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'flex-1 rounded-lg py-2.5 text-[13px] font-semibold',
+            'min-h-10 flex-1 rounded-lg py-2.5 text-[13px] font-semibold',
             value === o.value ? 'bg-surface text-ink' : 'text-soft',
           )}
         >

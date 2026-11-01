@@ -58,8 +58,8 @@ export function AppHeader() {
 
   return (
     <>
-      <header className="shrink-0 border-b border-line">
-        <div className="mx-auto flex w-full max-w-[480px] items-center justify-between px-5 py-3.5 nav:max-w-[1100px]">
+      <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-surface">
+        <div className="mx-auto flex w-full max-w-[480px] items-center justify-between px-5 py-3.5 nav:max-w-none nav:px-8">
           <div className="flex min-w-0 items-center gap-2.5 pr-2">
             <Logo />
             {personaLabel && (
@@ -94,7 +94,7 @@ export function AppHeader() {
             aria-expanded={open}
             aria-controls="nav-drawer"
             onClick={() => setOpen(true)}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink nav:hidden"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink nav:hidden"
           >
             <IconMenu />
           </button>
@@ -127,7 +127,7 @@ export function AppHeader() {
             type="button"
             aria-label="Close menu"
             onClick={() => setOpen(false)}
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-tint text-ink"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-tint text-ink"
           >
             <IconClose size={16} />
           </button>
@@ -141,7 +141,7 @@ export function AppHeader() {
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 px-5 py-3.5 text-sm',
+                  'flex min-h-12 items-center gap-3 px-5 py-3.5 text-sm',
                   isActive ? 'font-semibold text-brand' : 'font-medium text-ink',
                 )
               }

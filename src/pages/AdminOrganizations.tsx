@@ -29,7 +29,7 @@ export default function AdminOrganizations() {
   const verified = organizations.filter((o) => o.status === 'verified')
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-7 pb-10 nav:max-w-[1100px] nav:pt-8 nav:pb-12">
+    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-7 pb-10 nav:max-w-none nav:px-8 nav:pt-8 nav:pb-12">
       <h1 className="font-display text-[22px] font-semibold nav:text-2xl">Organizations</h1>
 
       {error && <Note tone="bad">{error}</Note>}
