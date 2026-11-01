@@ -96,6 +96,18 @@ export function rejectRequest(id: string, reason: string) {
   return api<ApiRequest>(`/admin/requests/${id}/reject`, { method: 'POST', body: { reason } })
 }
 
+export interface ApiAdminStats {
+  requestsToReview: number
+  needConfirmation: number
+  organizationsToVerify: number
+  donorsAlertedToday: number
+  requestsPerDay: { date: string; requests: number }[]
+}
+
+export function getAdminStats() {
+  return api<ApiAdminStats>('/admin/stats')
+}
+
 // Translates the API shape into the BloodRequest the screens use.
 export function toBloodRequest(r: ApiRequest): BloodRequest {
   return {

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { cn } from '../../lib/format'
-import { IconBuilding, IconClipboard, IconClose, IconHome, IconMenu, IconUser } from '../icons'
+import { IconBuilding, IconCalendar, IconClipboard, IconClose, IconHome, IconMenu, IconUser } from '../icons'
 import { useAuthStore } from '../../stores/authStore'
 
 const DONOR_NAV_ITEMS: { to: string; label: string; icon: ComponentType<{ size?: number }> }[] = [
@@ -15,15 +15,26 @@ const DONOR_NAV_ITEMS: { to: string; label: string; icon: ComponentType<{ size?:
 // dead ends (RequestNew/Requests redirect admins straight back to Home).
 const ADMIN_NAV_ITEMS: { to: string; label: string; icon: ComponentType<{ size?: number }> }[] = [
   { to: '/', label: 'Dashboard', icon: IconHome },
+  { to: '/admin/requests', label: 'All requests', icon: IconClipboard },
+  { to: '/admin/orgs', label: 'Organizations', icon: IconBuilding },
+  { to: '/profile', label: 'Profile', icon: IconUser },
+]
+
+// design-system.md's staff nav.
+const STAFF_NAV_ITEMS: { to: string; label: string; icon: ComponentType<{ size?: number }> }[] = [
+  { to: '/', label: 'Home', icon: IconHome },
+  { to: '/requests', label: 'Requests', icon: IconClipboard },
+  { to: '/donations', label: 'Donations', icon: IconCalendar },
+  { to: '/profile/organization', label: 'Organization', icon: IconBuilding },
   { to: '/profile', label: 'Profile', icon: IconUser },
 ]
 
 function Logo({ small = false }: { small?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2">
+    <Link to="/" className="flex shrink-0 items-center gap-2">
       {/* TODO: swap public/logo.svg for the real logo asset. */}
       <img src="/logo.svg" alt="Red Drop logo" className={small ? 'h-6 w-auto' : 'h-10 w-auto'} />
-      <span className={cn('font-display font-bold text-brand', small ? 'text-[15px]' : 'text-base')}>
+      <span className={cn('font-display font-bold whitespace-nowrap text-brand', small ? 'text-[15px]' : 'text-base')}>
         Red Drop
       </span>
     </Link>
@@ -36,7 +47,7 @@ export function AppHeader() {
   const membership = user?.memberships.find((m) => m.status === 'active')
   // design-system.md: "Persona pills next to the logo for hospital staff and admin views."
   const personaLabel = user?.role === 'admin' ? 'Admin' : membership ? membership.orgName : null
-  const navItems = user?.role === 'admin' ? ADMIN_NAV_ITEMS : DONOR_NAV_ITEMS
+  const navItems = user?.role === 'admin' ? ADMIN_NAV_ITEMS : membership ? STAFF_NAV_ITEMS : DONOR_NAV_ITEMS
 
   useEffect(() => {
     if (!open) return
@@ -49,10 +60,10 @@ export function AppHeader() {
     <>
       <header className="shrink-0 border-b border-line">
         <div className="mx-auto flex w-full max-w-[480px] items-center justify-between px-5 py-3.5 nav:max-w-[1100px]">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5 pr-2">
             <Logo />
             {personaLabel && (
-              <span className="rounded-full bg-neutral-tint px-2.5 py-1 text-[11px] font-semibold text-ink">
+              <span className="min-w-0 truncate rounded-full bg-neutral-tint px-2.5 py-1 text-[11px] font-semibold text-ink">
                 {personaLabel}
               </span>
             )}

@@ -1,4 +1,4 @@
-import { useEffect, type ComponentType, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   IconBell,
@@ -37,6 +37,7 @@ export default function Home() {
   const availabilityError = useDonorStore((s) => s.availabilityError)
   const requests = useRequestStore((s) => s.requests)
   const fetchFeed = useRequestStore((s) => s.fetchFeed)
+  const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
     fetchFeed()
@@ -70,12 +71,14 @@ export default function Home() {
           <button
             type="button"
             aria-label="Notifications"
+            onClick={() => setNotice('Urgent alerts arrive on Telegram. You can connect it from your profile.')}
             className="relative flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
           >
             <IconBell size={20} />
-            <span className="absolute top-[9px] right-2.5 size-2 rounded-full border-2 border-background bg-brand" />
           </button>
         </div>
+
+        {notice && <Note tone="info">{notice}</Note>}
 
         {donor && (
           <Card className="flex items-center justify-between px-4 py-3.5">
@@ -121,9 +124,10 @@ export default function Home() {
           <div className="grid grid-cols-4 gap-1.5 nav:flex nav:justify-start nav:gap-3">
             <QuickAction to="/requests/new" icon={IconDrop}>Request blood</QuickAction>
             <QuickAction to="/blood-banks" icon={IconPin}>Blood bank</QuickAction>
-            {/* History and Community aren't designed yet. */}
-            <QuickAction icon={IconCalendar}>History</QuickAction>
-            <QuickAction icon={IconUsers}>Community</QuickAction>
+            <QuickAction to="/activity?tab=responses" icon={IconCalendar}>History</QuickAction>
+            <QuickAction icon={IconUsers} onClick={() => setNotice('Community is planned for a later release.')}>
+              Community
+            </QuickAction>
           </div>
         </section>
       </div>
@@ -160,9 +164,11 @@ export default function Home() {
 function QuickAction({
   to,
   icon: Icon,
+  onClick,
   children,
 }: {
   to?: string
+  onClick?: () => void
   icon: ComponentType<{ className?: string }>
   children: ReactNode
 }) {
@@ -183,7 +189,7 @@ function QuickAction({
       {content}
     </Link>
   ) : (
-    <button type="button" className={className}>
+    <button type="button" onClick={onClick} className={className}>
       {content}
     </button>
   )

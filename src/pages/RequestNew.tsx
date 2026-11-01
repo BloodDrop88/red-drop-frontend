@@ -5,18 +5,15 @@ import { listOrganizations, type ApiOrganization } from '../api/organizations'
 import { BloodTypeChips } from '../components/ui/BloodTypeChips'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { Stepper } from '../components/ui/Stepper'
+import { DocumentPicker } from '../components/ui/DocumentPicker'
 import { Card } from '../components/ui/Card'
 import { Note } from '../components/ui/Note'
-import { IconChevronLeft, IconPin, IconShield, IconUpload } from '../components/icons'
+import { IconChevronLeft, IconPin, IconShield } from '../components/icons'
 import { isVerifiedOrgStaff, useAuthStore } from '../stores/authStore'
 import { useRequestStore } from '../stores/requestStore'
 import type { BloodType, Urgency } from '../types'
 
 type Errors = Partial<Record<'bloodType' | 'urgency' | 'unitsNeeded' | 'hospitalId' | 'notes' | 'document', string>>
-
-// frontend-guide.md: jpg, png or pdf, up to 5 MB. The backend checks again, from the file's contents.
-const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
-const DOCUMENT_TYPES = ['image/jpeg', 'image/png', 'application/pdf']
 
 export default function RequestNew() {
   const navigate = useNavigate()
@@ -185,47 +182,20 @@ export default function RequestNew() {
                 away, no document needed.
               </span>
             </div>
-          ) : document ? (
-            <div className="mt-2.5 flex items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-neutral-tint">
-                <IconUpload size={16} />
-              </span>
-              <span className="flex-1 truncate text-sm font-medium">{document.name}</span>
-              <button type="button" className="text-[13px] font-semibold text-brand" onClick={() => setDocument(null)}>
-                Remove
-              </button>
-            </div>
           ) : (
             <>
-              <p className="mt-1 text-xs text-soft">
-                Required because you are not posting as verified organization staff. An admin checks it before
-                donors are alerted.
-              </p>
-              <label className="mt-2.5 flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-[1.5px] border-dashed border-line bg-surface px-4 py-5 text-soft">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-tint text-ink">
-                  <IconUpload size={18} />
-                </span>
-                <span className="text-[13px] font-semibold text-ink">Tap to upload a photo or PDF</span>
-                <span className="text-[11px]">Hospital slip, doctor's note or referral. JPG, PNG or PDF, up to 5 MB</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,application/pdf"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0] ?? null
-                    e.target.value = ''
-                    if (!file) return
-                    if (!DOCUMENT_TYPES.includes(file.type)) {
-                      setErrors((prev) => ({ ...prev, document: 'Attach a photo (JPG or PNG) or a PDF.' }))
-                    } else if (file.size > MAX_DOCUMENT_BYTES) {
-                      setErrors((prev) => ({ ...prev, document: 'The file must be 5 MB or smaller.' }))
-                    } else {
-                      setErrors((prev) => ({ ...prev, document: undefined }))
-                      setDocument(file)
-                    }
-                  }}
-                />
-              </label>
+              {!document && (
+                <p className="mt-1 text-xs text-soft">
+                  Required because you are not posting as verified organization staff. An admin checks it before
+                  donors are alerted.
+                </p>
+              )}
+              <DocumentPicker
+                file={document}
+                onChange={setDocument}
+                onError={(message) => setErrors((prev) => ({ ...prev, document: message }))}
+                hint="Hospital slip, doctor's note or referral. JPG, PNG or PDF, up to 5 MB"
+              />
             </>
           )}
           {errors.document && <p className="mt-1.5 text-xs text-brand">{errors.document}</p>}

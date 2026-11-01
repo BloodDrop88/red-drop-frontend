@@ -1,8 +1,10 @@
 import { io, type Socket } from 'socket.io-client'
 import * as authApi from '../api/auth'
 import { useAuthStore } from '../stores/authStore'
+import { useOrganizationStore } from '../stores/organizationStore'
 import { useRequestStore } from '../stores/requestStore'
 import { useResponseStore } from '../stores/responseStore'
+import { useWalkInStore } from '../stores/walkInStore'
 
 // frontend-guide.md, realtime: events carry only ids, so the screens refetch through the API
 // (which applies this user's permissions) instead of trusting anything in the event.
@@ -27,6 +29,7 @@ function refreshListsSoon() {
     if (user?.role === 'admin') {
       requests.fetchForAdmin('pending').catch(ignore)
       requests.fetchForAdmin(undefined, { stale: true }).catch(ignore)
+      requests.fetchAdminStats().catch(ignore)
     } else {
       requests.fetchMine().catch(ignore)
     }
@@ -42,11 +45,34 @@ function onRequestUpdated({ id }: { id: string }) {
     if (responses.responses.some((r) => r.requestId === id)) responses.fetchForRequest(id).catch(ignore)
   }
   refreshListsSoon()
+  useOrganizationStore.getState().refreshDonations().catch(ignore)
 }
 
 // Their own profile changed, for example a donation was confirmed: refresh the user and donor profile.
 function onMeUpdated() {
   authApi.getMe().then(useAuthStore.getState().applyMe).catch(ignore)
+}
+
+// Members, join requests or registrations changed: refresh what this user may see.
+function onOrgUpdated() {
+  const user = useAuthStore.getState().user
+  const organizations = useOrganizationStore.getState()
+  if (user?.role === 'admin') {
+    organizations.fetchForAdmin().catch(ignore)
+    useRequestStore.getState().fetchAdminStats().catch(ignore)
+    return
+  }
+  const membership = user?.memberships.find((m) => m.status === 'active')
+  if (membership) organizations.fetchForMember(membership.orgId, membership.level === 'org_admin').catch(ignore)
+}
+
+// A walk-in moved on: the donor's own list, and the desk if this user is staff.
+function onWalkInUpdated() {
+  const walkIns = useWalkInStore.getState()
+  walkIns.fetchMine().catch(ignore)
+  const membership = useAuthStore.getState().user?.memberships.find((m) => m.status === 'active')
+  if (membership) walkIns.fetchDesk(membership.orgId).catch(ignore)
+  useOrganizationStore.getState().refreshDonations().catch(ignore)
 }
 
 export function connectRealtime(token: string) {
@@ -55,6 +81,8 @@ export function connectRealtime(token: string) {
   socket.on('request:updated', onRequestUpdated)
   socket.on('feed:new', refreshListsSoon)
   socket.on('me:updated', onMeUpdated)
+  socket.on('org:updated', onOrgUpdated)
+  socket.on('walkin:updated', onWalkInUpdated)
 }
 
 export function disconnectRealtime() {

@@ -25,7 +25,10 @@ export interface ApiMe {
     role: 'org_admin' | 'staff'
     status: 'pending' | 'active' | 'declined' | 'left'
     title: string | null
+    since: string | null
   }
+  // A join request or registration declined in the last few days.
+  lastDecline: null | { organizationName: string; kind: 'registration' | 'join_request'; reason: string | null }
 }
 
 export interface ApiAuthResult {

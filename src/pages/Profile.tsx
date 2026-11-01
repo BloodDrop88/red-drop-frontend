@@ -87,22 +87,29 @@ export default function Profile() {
       )}
       {availabilityError && <Note tone="warn">{availabilityError}</Note>}
 
-      {donor && <TelegramCard />}
+      {user.lastDecline && (
+        <Note tone="warn">
+          {user.lastDecline.kind === 'registration'
+            ? `The registration of ${user.lastDecline.organizationName} was declined: ${user.lastDecline.reason ?? 'no reason given.'}`
+            : `Your request to join ${user.lastDecline.organizationName} was declined.`}
+        </Note>
+      )}
+
+      {/* Not only donors: requesters, staff and admins get messages on Telegram too. */}
+      <TelegramCard />
 
       <Card className="flex flex-col overflow-hidden py-0!">
-        <button
-          type="button"
-          title="Not implemented in this build"
-          className="flex items-center gap-3 border-b border-line px-4 py-3.5 text-left opacity-60"
-        >
-          <IconEdit size={18} />
-          <span className="flex-1 text-sm font-medium">Edit profile</span>
-          <IconChevronRight size={16} className="text-muted" />
-        </button>
         {!isAdmin && (
-          <Link to="/requests" className="flex items-center gap-3 border-b border-line px-4 py-3.5">
+          <Link to={donor ? '/profile/edit' : '/onboarding/donor'} className="flex items-center gap-3 border-b border-line px-4 py-3.5">
+            <IconEdit size={18} />
+            <span className="flex-1 text-sm font-medium">{donor ? 'Edit donor profile' : 'Become a donor'}</span>
+            <IconChevronRight size={16} className="text-muted" />
+          </Link>
+        )}
+        {!isAdmin && (
+          <Link to="/activity" className="flex items-center gap-3 border-b border-line px-4 py-3.5">
             <IconClipboard size={18} />
-            <span className="flex-1 text-sm font-medium">My requests</span>
+            <span className="flex-1 text-sm font-medium">My activity</span>
             <IconChevronRight size={16} className="text-muted" />
           </Link>
         )}

@@ -12,6 +12,8 @@ interface ResponseState {
   withdraw: (responseId: string, requestId: string) => Promise<void>
   // Requester, org member or admin confirms the blood arrived. The backend refuses the donor themselves.
   confirm: (responseId: string, requestId: string) => Promise<void>
+  // "Not yet": nothing changes, and the requester is asked again later.
+  notYet: (responseId: string, requestId: string) => Promise<void>
 }
 
 export const useResponseStore = create<ResponseState>()((set, get) => {
@@ -41,6 +43,11 @@ export const useResponseStore = create<ResponseState>()((set, get) => {
     confirm: async (responseId, requestId) => {
       await responsesApi.confirm(responseId)
       await Promise.all([refreshRequest(requestId), get().fetchForRequest(requestId)])
+    },
+
+    notYet: async (responseId, requestId) => {
+      await responsesApi.notYet(responseId)
+      await get().fetchForRequest(requestId)
     },
   }
 })

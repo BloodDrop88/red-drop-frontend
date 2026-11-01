@@ -1,8 +1,11 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { RequestsPerDayChart } from '../components/charts/RequestsPerDayChart'
 import { BloodTypeAvatar } from '../components/ui/BloodTypeAvatar'
+import { IconBuilding } from '../components/icons'
 import { UrgencyBadge } from '../components/ui/UrgencyBadge'
 import { useAuthStore } from '../stores/authStore'
+import { useOrganizationStore } from '../stores/organizationStore'
 import { isOpen, useRequestStore } from '../stores/requestStore'
 import { timeAgo } from '../lib/format'
 
@@ -14,10 +17,18 @@ export default function AdminHome() {
   const requests = useRequestStore((s) => s.requests)
   const fetchForAdmin = useRequestStore((s) => s.fetchForAdmin)
 
+  const organizations = useOrganizationStore((s) => s.adminOrganizations)
+  const fetchOrganizations = useOrganizationStore((s) => s.fetchForAdmin)
+  const stats = useRequestStore((s) => s.adminStats)
+  const fetchStats = useRequestStore((s) => s.fetchAdminStats)
+
   useEffect(() => {
     fetchForAdmin('pending').catch(() => {})
     fetchForAdmin(undefined, { stale: true }).catch(() => {})
-  }, [fetchForAdmin])
+    fetchOrganizations().catch(() => {})
+    fetchStats().catch(() => {})
+  }, [fetchForAdmin, fetchOrganizations, fetchStats])
+  const pendingOrganizations = organizations.filter((o) => o.status === 'pending')
   const pending = requests.filter((r) => r.status === 'pending')
   // A donor is on the way but the requester never answered "Did you receive the blood?" (domain-rules.md).
   const needConfirmation = requests.filter((r) => r.stale && isOpen(r))
@@ -31,16 +42,14 @@ export default function AdminHome() {
         </p>
       </div>
 
-      <div className="flex gap-2.5">
-        <div className="flex-1 rounded-2xl border border-line bg-surface px-3 py-3.5 text-center">
-          <div className="font-display text-xl font-bold">{pending.length}</div>
-          <div className="mt-0.5 text-xs text-soft">Requests to review</div>
-        </div>
-        <div className="flex-1 rounded-2xl border border-line bg-surface px-3 py-3.5 text-center">
-          <div className="font-display text-xl font-bold">{needConfirmation.length}</div>
-          <div className="mt-0.5 text-xs text-soft">Need confirmation</div>
-        </div>
+      <div className="grid grid-cols-2 gap-2.5 nav:grid-cols-4">
+        <Metric value={pending.length} label="Requests to review" />
+        <Metric value={needConfirmation.length} label="Need confirmation" />
+        <Metric value={pendingOrganizations.length} label="Organizations to verify" />
+        <Metric value={stats?.donorsAlertedToday} label="Donors alerted today" />
       </div>
+
+      {stats && <RequestsPerDayChart days={stats.requestsPerDay} />}
 
       <section>
         <h2 className="mb-3 text-[15px] font-semibold">Blood requests to review</h2>
@@ -106,11 +115,43 @@ export default function AdminHome() {
 
       <section>
         <h2 className="mb-3 text-[15px] font-semibold">Organizations to verify</h2>
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface py-12 text-center">
-          <p className="text-sm font-semibold">Nothing to verify</p>
-          <p className="text-xs text-soft">New organization registrations show up here.</p>
-        </div>
+        {pendingOrganizations.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface py-12 text-center">
+            <p className="text-sm font-semibold">Nothing to verify</p>
+            <p className="text-xs text-soft">New organization registrations show up here.</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            {pendingOrganizations.map((organization) => (
+              <Link
+                key={organization.id}
+                to="/admin/orgs"
+                className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3.5"
+              >
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neutral-tint text-ink">
+                  <IconBuilding size={20} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-semibold">{organization.name}</div>
+                  <div className="mt-0.5 text-xs text-soft">Registered {timeAgo(organization.createdAt)}</div>
+                </div>
+                <span className="rounded-lg bg-warning-tint px-2 py-1 text-[11px] font-semibold text-warning">
+                  Pending
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
     </main>
+  )
+}
+
+function Metric({ value, label }: { value?: number; label: string }) {
+  return (
+    <div className="rounded-2xl border border-line bg-surface px-3 py-3.5 text-center">
+      <div className="font-display text-xl font-bold">{value ?? '–'}</div>
+      <div className="mt-0.5 text-xs text-soft">{label}</div>
+    </div>
   )
 }

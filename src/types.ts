@@ -14,6 +14,7 @@ export interface User {
   role: Role
   memberships: OrgMembership[]
   telegram?: { linked: boolean; username: string | null }
+  lastDecline?: { organizationName: string; kind: 'registration' | 'join_request'; reason: string | null }
 }
 
 export type MembershipLevel = 'org_admin' | 'staff'
@@ -37,6 +38,10 @@ export interface DonorProfile {
   donations: number
   livesImpacted: number
   lastDonation?: string
+  age: number | null
+  weightKg: number | null
+  lat: number | null
+  lng: number | null
 }
 
 // Matches docs/api.md's requestStatus enum exactly (the frontend never invents API shapes).
@@ -97,33 +102,4 @@ export interface DonorResponse {
   bloodType: BloodType
   status: ResponseStatus
   respondedAt: string
-}
-
-export interface BloodBank {
-  id: string
-  name: string
-  address: string
-  distanceKm: number
-  openNow: boolean
-  hoursLabel: string
-  // On Red Drop: staff there confirm walk-in donations so they count.
-  // Otherwise it's a locator-only listing (docs/domain-rules.md).
-  partner: boolean
-  // Which organization's staff resolve walk-ins here (matches OrgMembership.orgId).
-  orgId?: string
-}
-
-// Matches docs/api.md's walkInStatus enum.
-export type WalkInStatus = 'going' | 'here' | 'donated' | 'ineligible' | 'noshow' | 'expired'
-
-export interface WalkIn {
-  id: string
-  bloodBankId: string
-  bloodBankName: string
-  donorId: string
-  donorName: string
-  bloodType: BloodType
-  status: WalkInStatus
-  createdAt: string
-  resolvedBy?: string
 }

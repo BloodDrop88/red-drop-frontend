@@ -4,6 +4,8 @@ import type { ApiMe } from '../api/types'
 import { ApiError, tokenStorage } from '../api/client'
 import type { User } from '../types'
 import { useDonorStore } from './donorStore'
+import { useOrganizationStore } from './organizationStore'
+import { useWalkInStore } from './walkInStore'
 
 type AuthStatus = 'loading' | 'signedOut' | 'signedIn'
 
@@ -15,7 +17,6 @@ interface AuthState {
   loadMe: () => Promise<void>
   applyMe: (me: ApiMe) => void
   logout: () => void
-  leaveOrg: (orgId: string) => void
 }
 
 export const useAuthStore = create<AuthState>()((set, get) => ({
@@ -55,16 +56,10 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   logout: () => {
     tokenStorage.clear()
     useDonorStore.getState().setProfile(null)
+    useOrganizationStore.getState().reset()
+    useWalkInStore.getState().reset()
     set({ user: null, status: 'signedOut' })
   },
-
-  // Local only until the backend has DELETE /me/membership.
-  leaveOrg: (orgId) =>
-    set((state) =>
-      state.user
-        ? { user: { ...state.user, memberships: state.user.memberships.filter((m) => m.orgId !== orgId) } }
-        : state,
-    ),
 }))
 
 // Verified org staff = an *active* membership at any organization. Their

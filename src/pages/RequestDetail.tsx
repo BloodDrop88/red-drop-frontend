@@ -30,6 +30,7 @@ export default function RequestDetail() {
   const respond = useResponseStore((s) => s.respond)
   const withdraw = useResponseStore((s) => s.withdraw)
   const confirm = useResponseStore((s) => s.confirm)
+  const notYet = useResponseStore((s) => s.notYet)
   const fetchForRequest = useResponseStore((s) => s.fetchForRequest)
   // The id whose fresh copy has finished loading; anything else is still loading.
   const [loadedId, setLoadedId] = useState<string | null>(null)
@@ -179,6 +180,7 @@ export default function RequestDetail() {
           responses={requestResponses}
           onCancel={() => run(() => cancel(request.id))}
           onConfirm={(responseId) => run(() => confirm(responseId, request.id))}
+          onNotYet={(responseId) => run(() => notYet(responseId, request.id))}
         />
       ) : !donor ? (
         <>
@@ -371,12 +373,16 @@ function OwnerActions({
   responses,
   onCancel,
   onConfirm,
+  onNotYet,
 }: {
   request: { id: string; status: string; units: number; rejectReason?: string; alertedCount?: number }
   responses: { id: string; donorName: string; bloodType: string; status: string; respondedAt: string }[]
   onCancel: () => void
   onConfirm: (id: string) => void
+  onNotYet: (id: string) => void
 }) {
+  const [notYetIds, setNotYetIds] = useState<string[]>([])
+
   if (request.status === 'pending') {
     return (
       <>
@@ -444,13 +450,30 @@ function OwnerActions({
                   </span>
                 </div>
                 {r.status === 'awaiting' && (
-                  <button
-                    type="button"
-                    onClick={() => onConfirm(r.id)}
-                    className="self-start rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white"
-                  >
-                    Yes, received
-                  </button>
+                  <>
+                    {notYetIds.includes(r.id) && (
+                      <p className="text-xs text-soft">OK. The request stays open, and we will ask again later.</p>
+                    )}
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onConfirm(r.id)}
+                        className="rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white"
+                      >
+                        Yes, received
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onNotYet(r.id)
+                          setNotYetIds((ids) => [...ids, r.id])
+                        }}
+                        className="rounded-lg border border-line px-3.5 py-2 text-xs font-semibold"
+                      >
+                        Not yet
+                      </button>
+                    </div>
+                  </>
                 )}
               </div>
             ))}

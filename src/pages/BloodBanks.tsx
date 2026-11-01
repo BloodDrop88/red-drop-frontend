@@ -1,29 +1,57 @@
-import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, Navigate } from 'react-router-dom'
+import { listBloodBanks, type ApiBloodBank } from '../api/bloodBanks'
 import { IconBuilding, IconNav, IconSearch } from '../components/icons'
 import { Note } from '../components/ui/Note'
-import { mockBloodBanks } from '../mocks/data'
 import { isEligible, nextEligibleDate } from '../lib/blood'
-import { cn, formatDate } from '../lib/format'
+import { cn, formatDate, formatDistance } from '../lib/format'
 import { useAuthStore } from '../stores/authStore'
 import { useDonorStore } from '../stores/donorStore'
+import { useWalkInStore } from '../stores/walkInStore'
+
+const SEARCH_DELAY_MS = 300
 
 export default function BloodBanks() {
   const [query, setQuery] = useState('')
+  const [banks, setBanks] = useState<ApiBloodBank[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const user = useAuthStore((s) => s.user)
   const donor = useDonorStore((s) => s.profile)
+  const myWalkIns = useWalkInStore((s) => s.mine)
+  const fetchMine = useWalkInStore((s) => s.fetchMine)
+  const isAdmin = user?.role === 'admin'
+
+  useEffect(() => {
+    if (isAdmin) return
+    let current = true
+    const timer = setTimeout(() => {
+      listBloodBanks(query.trim() || undefined)
+        .then((list) => {
+          if (!current) return
+          setBanks(list)
+          setError(null)
+        })
+        .catch((err) => {
+          if (current) setError(err instanceof Error ? err.message : 'Could not load blood banks.')
+        })
+    }, SEARCH_DELAY_MS)
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+  }, [query, isAdmin])
+
+  useEffect(() => {
+    if (!isAdmin) fetchMine().catch(() => {})
+  }, [isAdmin, fetchMine])
 
   // Admins verify requests and organizations — walking in to donate isn't
   // their job either.
-  if (user?.role === 'admin') return <Navigate to="/" replace />
-
-  const q = query.trim().toLowerCase()
-  const banks = mockBloodBanks
-    .filter((b) => `${b.name} ${b.address}`.toLowerCase().includes(q))
-    .sort((a, b) => a.distanceKm - b.distanceKm)
+  if (isAdmin) return <Navigate to="/" replace />
 
   const eligible = donor ? isEligible(donor.lastDonation) : false
   const canDonateHere = !!donor && eligible
+  const underWay = myWalkIns.find((w) => w.status === 'going' || w.status === 'here')
 
   return (
     <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[18px] px-5 pt-7 pb-10">
@@ -42,6 +70,15 @@ export default function BloodBanks() {
           then.
         </Note>
       )}
+      {underWay && (
+        <Link
+          to={`/walk-in/${underWay.bloodBankId}`}
+          className="rounded-2xl bg-green-tint px-3.5 py-3 text-[13px] font-medium text-green"
+        >
+          You have a walk-in under way at {underWay.bloodBankName}. Tap to continue.
+        </Link>
+      )}
+      {error && <Note tone="bad">{error}</Note>}
 
       <label className="relative block">
         <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-soft">
@@ -58,59 +95,65 @@ export default function BloodBanks() {
       </label>
 
       <div className="flex flex-col gap-2.5">
-        {banks.length === 0 ? (
-          <p className="py-4 text-center text-sm text-soft">No blood bank matches that search.</p>
-        ) : (
-          banks.map((b) => (
-            <article key={b.id} className="flex gap-3 rounded-2xl border border-line bg-surface p-3.5">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-tint text-ink">
-                <IconBuilding size={22} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="text-sm font-semibold">{b.name}</div>
-                  <div className="shrink-0 text-xs text-soft">{b.distanceKm.toFixed(1)} km</div>
-                </div>
-                <div className="mt-0.5 text-xs text-soft">{b.address}</div>
-                <div className="mt-1.5 flex items-center gap-1.5 text-xs">
-                  <span className={cn('size-1.5 shrink-0 rounded-full', b.openNow ? 'bg-green' : 'bg-muted')} />
-                  <span className={cn('font-semibold', b.openNow ? 'text-green' : 'text-soft')}>
-                    {b.openNow ? 'Open now' : 'Closed'}
-                  </span>
-                  <span className="text-soft">· {b.hoursLabel}</span>
-                  {b.partner && (
-                    <span className="ml-1 rounded-lg bg-green-tint px-1.5 py-0.5 text-[11px] font-semibold text-green">
-                      On Red Drop
-                    </span>
-                  )}
-                </div>
-                <div className="mt-2.5 flex items-center gap-3">
-                  {b.partner ? (
-                    <button
-                      type="button"
-                      disabled={!canDonateHere}
-                      title={canDonateHere ? undefined : 'Not implemented in this build'}
-                      className="rounded-[10px] bg-brand px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-40"
-                    >
-                      Donate here
-                    </button>
-                  ) : (
-                    <span className="text-xs text-soft">Not on Red Drop, visits are not counted.</span>
-                  )}
-                  <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.name} ${b.address}`)}`}
-                    target="_blank"
-                    rel="noopener"
-                    className="flex items-center gap-1 text-[13px] font-semibold text-brand"
-                  >
-                    <IconNav size={14} />
-                    Directions
-                  </a>
-                </div>
+        {banks === null && !error && <p className="py-4 text-center text-sm text-soft">Loading blood banks…</p>}
+        {banks?.length === 0 && <p className="py-4 text-center text-sm text-soft">No blood bank matches that search.</p>}
+        {banks?.map((b) => (
+          <article key={b.id} className="flex gap-3 rounded-2xl border border-line bg-surface p-3.5">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-tint text-ink">
+              <IconBuilding size={22} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <div className="text-sm font-semibold">{b.name}</div>
+                {b.distanceKm !== null && <div className="shrink-0 text-xs text-soft">{formatDistance(b.distanceKm)}</div>}
               </div>
-            </article>
-          ))
-        )}
+              <div className="mt-0.5 text-xs text-soft">{b.address}</div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+                {b.openNow !== null && (
+                  <>
+                    <span className={cn('size-1.5 shrink-0 rounded-full', b.openNow ? 'bg-green' : 'bg-muted')} />
+                    <span className={cn('font-semibold', b.openNow ? 'text-green' : 'text-soft')}>
+                      {b.openNow ? 'Open now' : 'Closed'}
+                    </span>
+                    <span className="text-soft">·</span>
+                  </>
+                )}
+                <span className="text-soft">{b.hours}</span>
+                {b.partner && (
+                  <span className="rounded-lg bg-green-tint px-1.5 py-0.5 text-[11px] font-semibold text-green">
+                    On Red Drop
+                  </span>
+                )}
+              </div>
+              <div className="mt-2.5 flex flex-wrap items-center gap-3">
+                {!b.partner ? (
+                  <span className="text-xs text-soft">Not on Red Drop, visits are not counted.</span>
+                ) : canDonateHere ? (
+                  <Link to={`/walk-in/${b.id}`} className="rounded-[10px] bg-brand px-4 py-2 text-[13px] font-semibold text-white">
+                    Donate here
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    className="rounded-[10px] bg-brand px-4 py-2 text-[13px] font-semibold text-white opacity-40"
+                  >
+                    Donate here
+                  </button>
+                )}
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-[13px] font-semibold text-brand"
+                >
+                  <IconNav size={14} />
+                  Directions
+                </a>
+              </div>
+            </div>
+          </article>
+        ))}
       </div>
     </main>
   )

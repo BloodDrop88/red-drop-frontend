@@ -12,10 +12,17 @@ import RequestDetail from './pages/RequestDetail'
 import Profile from './pages/Profile'
 import Organization from './pages/Organization'
 import BloodBanks from './pages/BloodBanks'
+import WalkIn from './pages/WalkIn'
 import Signup from './pages/Signup'
 import Login from './pages/Login'
 import ChooseRole from './pages/ChooseRole'
 import DonorSetup from './pages/DonorSetup'
+import OrgSetup from './pages/OrgSetup'
+import JoinOrg from './pages/JoinOrg'
+import AdminOrganizations from './pages/AdminOrganizations'
+import Donations from './pages/Donations'
+import Activity from './pages/Activity'
+import AdminRequests from './pages/AdminRequests'
 import PlaceholderPage from './pages/PlaceholderPage'
 
 export default function App() {
@@ -49,18 +56,24 @@ export default function App() {
           <Route path="requests" element={<Requests />} />
           <Route path="blood-banks" element={<BloodBanks />} />
           <Route path="profile" element={<Profile />} />
+          <Route path="donations" element={<Donations />} />
+          <Route path="admin/orgs" element={<AdminOrganizations />} />
+          <Route path="admin/requests" element={<AdminRequests />} />
         </Route>
 
         {/* Sub-screens use a back button instead of the header. */}
         <Route path="requests/new" element={<RequestNew />} />
         <Route path="requests/:id" element={<RequestDetail />} />
         <Route path="profile/organization" element={<Organization />} />
+        <Route path="profile/edit" element={<DonorSetup editing />} />
+        <Route path="activity" element={<Activity />} />
+        <Route path="walk-in/:bankId" element={<WalkIn />} />
 
         <Route path="onboarding">
           <Route path="role" element={<ChooseRole />} />
           <Route path="donor" element={<DonorSetup />} />
-          <Route path="organization" element={<PlaceholderPage showBack title="Organization" reference="OrgSetup.html" />} />
-          <Route path="organization/join" element={<PlaceholderPage showBack title="Join organization" reference="JoinOrgRequest.html" />} />
+          <Route path="organization" element={<OrgSetup />} />
+          <Route path="organization/join/:id" element={<JoinOrg />} />
         </Route>
       </Route>
 

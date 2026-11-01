@@ -22,17 +22,19 @@ function parseWholeNumber(value: string): number | null | 'invalid' {
   return Number.isInteger(n) ? n : 'invalid'
 }
 
-export default function DonorSetup() {
+export default function DonorSetup({ editing = false }: { editing?: boolean }) {
   const navigate = useNavigate()
   const applyMe = useAuthStore((s) => s.applyMe)
   // Editing an existing profile starts from what is saved.
   const existing = useDonorStore((s) => s.profile)
 
   const [bloodType, setBloodType] = useState<BloodType | null>(existing?.bloodType ?? null)
-  const [age, setAge] = useState('')
-  const [weight, setWeight] = useState('')
+  const [age, setAge] = useState(existing?.age?.toString() ?? '')
+  const [weight, setWeight] = useState(existing?.weightKg?.toString() ?? '')
   const [locationLabel, setLocationLabel] = useState(existing?.location ?? '')
-  const [coords, setCoords] = useState<Coords | null>(null)
+  const [coords, setCoords] = useState<Coords | null>(
+    existing?.lat != null && existing.lng != null ? { lat: existing.lat, lng: existing.lng } : null,
+  )
   const [locating, setLocating] = useState(false)
   const [locationNote, setLocationNote] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -86,7 +88,7 @@ export default function DonorSetup() {
         locationLabel: locationLabel.trim() || null,
       })
       applyMe(me)
-      navigate('/', { replace: true })
+      navigate(editing ? '/profile' : '/', { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.fields) setFieldErrors(err.fields)
       else setFormError(err instanceof Error ? err.message : 'Something went wrong.')
@@ -110,7 +112,7 @@ export default function DonorSetup() {
           <h1 className="font-display text-lg font-semibold">Donor profile</h1>
         </div>
 
-        <StepProgress step={3} label="Profile" />
+        {!editing && <StepProgress step={3} label="Profile" />}
 
         {formError && <Note tone="bad">{formError}</Note>}
 
@@ -178,7 +180,7 @@ export default function DonorSetup() {
           disabled={submitting}
           className="mt-auto w-full rounded-[14px] bg-brand p-4 font-display text-[15px] font-semibold text-white disabled:opacity-60"
         >
-          {submitting ? 'Saving…' : 'Finish setup'}
+          {submitting ? 'Saving…' : editing ? 'Save changes' : 'Finish setup'}
         </button>
       </form>
     </main>

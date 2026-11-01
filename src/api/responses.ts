@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { BloodType, DonorResponse, ResponseStatus } from '../types'
+import type { BloodType, DonorResponse, RequestStatus, ResponseStatus, Urgency } from '../types'
 
 // The Response shape in docs/api.md.
 export interface ApiResponse {
@@ -29,6 +29,32 @@ export function withdraw(responseId: string) {
 // "Yes, received". 403 for the donor themselves.
 export function confirm(responseId: string) {
   return api<ApiResponse>(`/responses/${responseId}/confirm`, { method: 'POST' })
+}
+
+// "Not yet": nothing changes, and the requester is asked again later.
+export function notYet(responseId: string) {
+  return api<{ askAgainInMinutes: number }>(`/responses/${responseId}/not-yet`, { method: 'POST' })
+}
+
+// The donor's own responses, each with its request and where to go.
+export interface ApiMyResponse {
+  id: string
+  requestId: string
+  status: ResponseStatus
+  respondedAt: string
+  confirmedAt: string | null
+  request: {
+    id: string
+    status: RequestStatus
+    bloodType: BloodType
+    urgency: Urgency
+    unitsNeeded: number
+    hospital: { name: string; address: string; phone: string | null; lat: number; lng: number }
+  }
+}
+
+export function listMine() {
+  return api<ApiMyResponse[]>('/me/responses')
 }
 
 export function toDonorResponse(r: ApiResponse): DonorResponse {

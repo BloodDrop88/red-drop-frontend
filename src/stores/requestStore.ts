@@ -23,6 +23,8 @@ interface RequestState {
   reject: (id: string, reason: string) => Promise<void>
   confirmWaiting: (id: string) => Promise<void>
   closeStale: (id: string) => Promise<void>
+  adminStats: requestsApi.ApiAdminStats | null
+  fetchAdminStats: () => Promise<void>
 }
 
 // Replace cached copies with fresh ones and add new ones.
@@ -43,6 +45,11 @@ export const useRequestStore = create<RequestState>()((set, get) => {
     requests: [],
     feedStatus: 'idle',
     feedError: null,
+    adminStats: null,
+
+    fetchAdminStats: async () => {
+      set({ adminStats: await requestsApi.getAdminStats() })
+    },
 
     fetchFeed: async () => {
       set({ feedStatus: 'loading', feedError: null })

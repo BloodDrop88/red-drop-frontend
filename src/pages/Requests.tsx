@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { RequestCard } from '../components/requests/RequestCard'
-import { RequestMap } from '../components/requests/RequestMap'
 import { Note } from '../components/ui/Note'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { useAuthStore } from '../stores/authStore'
@@ -9,6 +8,9 @@ import { useDonorStore } from '../stores/donorStore'
 import { isOpen, useRequestStore } from '../stores/requestStore'
 import { canDonate, isEligible } from '../lib/blood'
 import { isActiveResponse } from '../stores/responseStore'
+
+// The map library is big, so it loads only on this page.
+const RequestMap = lazy(() => import('../components/requests/RequestMap').then((m) => ({ default: m.RequestMap })))
 
 export default function Requests() {
   const [view, setView] = useState<'list' | 'map'>('list')
@@ -81,7 +83,9 @@ export default function Requests() {
         </div>
 
         <div className={view === 'list' ? 'hidden nav:block nav:sticky nav:top-5' : 'block'}>
-          <RequestMap requests={feed} />
+          <Suspense fallback={<div className="h-[340px] rounded-2xl border border-line bg-[#EFEAE4] nav:h-[520px]" />}>
+            <RequestMap requests={feed} />
+          </Suspense>
         </div>
       </div>
     </main>

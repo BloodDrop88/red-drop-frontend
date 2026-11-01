@@ -1,13 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BloodTypeAvatar } from '../components/ui/BloodTypeAvatar'
-import { IconBuilding, IconClipboard, IconDrop } from '../components/icons'
-import { mockBloodBanks } from '../mocks/data'
+import { IconBuilding, IconClipboard, IconDrop, IconUsers } from '../components/icons'
+import { Note } from '../components/ui/Note'
 import { timeAgo } from '../lib/format'
 import { useAuthStore } from '../stores/authStore'
 import { isOpen, useRequestStore } from '../stores/requestStore'
+import { useOrganizationStore } from '../stores/organizationStore'
 import { useResponseStore } from '../stores/responseStore'
-import { useWalkInStore, walkInsAwaitingAt } from '../stores/walkInStore'
+import { useWalkInStore } from '../stores/walkInStore'
+import type { WalkInOutcome } from '../api/bloodBanks'
 
 // screens.md § Hospital staff Home: walk-ins at the desk, donors on the way,
 // their org's open requests. A different layout from the donor Home, not a
@@ -20,9 +22,13 @@ export default function OrgHome() {
   const fetchMine = useRequestStore((s) => s.fetchMine)
   const responses = useResponseStore((s) => s.responses)
   const confirm = useResponseStore((s) => s.confirm)
+  const notYet = useResponseStore((s) => s.notYet)
+  const [notYetIds, setNotYetIds] = useState<string[]>([])
   const fetchForRequest = useResponseStore((s) => s.fetchForRequest)
-  const walkIns = useWalkInStore((s) => s.walkIns)
+  const waitingWalkIns = useWalkInStore((s) => s.desk)
+  const fetchDesk = useWalkInStore((s) => s.fetchDesk)
   const resolveWalkIn = useWalkInStore((s) => s.resolve)
+  const [walkInError, setWalkInError] = useState<string | null>(null)
 
   // The organization's requests, then the donors on each open one (for "Confirm donations").
   useEffect(() => {
@@ -34,6 +40,17 @@ export default function OrgHome() {
       .catch(() => {})
   }, [fetchMine, fetchForRequest])
 
+  // An org admin sees how many join requests are waiting.
+  const orgId = membership?.orgId
+  const isOrgAdmin = membership?.level === 'org_admin'
+  const joinRequests = useOrganizationStore((s) => s.joinRequests)
+  const fetchForMember = useOrganizationStore((s) => s.fetchForMember)
+  useEffect(() => {
+    if (!orgId) return
+    fetchForMember(orgId, isOrgAdmin).catch(() => {})
+    fetchDesk(orgId).catch(() => {})
+  }, [orgId, isOrgAdmin, fetchForMember, fetchDesk])
+
   if (!user || !membership) return null
 
   const ownRequests = requests.filter(
@@ -42,8 +59,14 @@ export default function OrgHome() {
   const awaiting = responses.filter(
     (r) => r.status === 'awaiting' && ownRequests.some((req) => req.id === r.requestId),
   )
-  const bank = mockBloodBanks.find((b) => b.orgId === membership.orgId)
-  const waitingWalkIns = bank ? walkInsAwaitingAt(walkIns, bank.id) : []
+
+  // The backend's message says who got there first when someone else already handled it.
+  function decideWalkIn(id: string, outcome: WalkInOutcome) {
+    setWalkInError(null)
+    resolveWalkIn(id, outcome, membership!.orgId).catch((err) =>
+      setWalkInError(err instanceof Error ? err.message : 'Something went wrong.'),
+    )
+  }
 
   return (
     <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-7 pb-10 nav:max-w-[1100px] nav:grid nav:grid-cols-[1.6fr_1fr] nav:items-start nav:gap-7 nav:pt-8 nav:pb-12">
@@ -61,8 +84,30 @@ export default function OrgHome() {
           <Metric value={waitingWalkIns.length} label="Walk-ins waiting" />
         </div>
 
+        {joinRequests.length > 0 && (
+          <Link
+            to="/profile/organization"
+            className="flex items-center gap-2.5 rounded-2xl bg-warning-tint px-3.5 py-3 text-[13px] text-warning"
+          >
+            <IconUsers size={16} className="shrink-0" />
+            <span>
+              {joinRequests.length} staff join request{joinRequests.length > 1 ? 's are' : ' is'} waiting for you.
+            </span>
+          </Link>
+        )}
+
         <section>
-          <h2 className="mb-3 text-[15px] font-semibold">Walk-ins at the desk</h2>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-[15px] font-semibold">Walk-ins at the desk</h2>
+            <Link to="/donations" className="text-[13px] font-semibold text-brand">
+              See history
+            </Link>
+          </div>
+          {walkInError && (
+            <div className="mb-2.5">
+              <Note tone="bad">{walkInError}</Note>
+            </div>
+          )}
           {waitingWalkIns.length === 0 ? (
             <Empty
               title="No walk-ins right now"
@@ -73,10 +118,12 @@ export default function OrgHome() {
               {waitingWalkIns.map((w) => (
                 <article key={w.id} className="rounded-2xl border border-line bg-surface p-3.5">
                   <div className="flex items-center gap-3">
-                    <BloodTypeAvatar bloodType={w.bloodType} />
+                    {w.donor.bloodType && <BloodTypeAvatar bloodType={w.donor.bloodType} />}
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold">{w.donorName}</div>
-                      <div className="mt-0.5 text-xs text-soft">Walk-in donor at the desk, {timeAgo(w.createdAt)}</div>
+                      <div className="text-sm font-semibold">{w.donor.name}</div>
+                      <div className="mt-0.5 text-xs text-soft">
+                        Walk-in donor at the desk, {timeAgo(w.arrivedAt ?? w.goingAt)}
+                      </div>
                     </div>
                     <span className="rounded-lg bg-warning-tint px-2 py-1 text-[11px] font-semibold text-warning">
                       Waiting
@@ -84,13 +131,9 @@ export default function OrgHome() {
                   </div>
                   <p className="mt-2.5 text-xs text-soft">The bot sent this to all approved staff. The first tap decides.</p>
                   <div className="mt-2.5 flex flex-wrap gap-2">
-                    <WalkInButton
-                      label="Donated"
-                      primary
-                      onClick={() => resolveWalkIn(w.id, 'donated', user.name)}
-                    />
-                    <WalkInButton label="Not eligible today" onClick={() => resolveWalkIn(w.id, 'ineligible', user.name)} />
-                    <WalkInButton label="Did not come" onClick={() => resolveWalkIn(w.id, 'noshow', user.name)} />
+                    <WalkInButton label="Donated" primary onClick={() => decideWalkIn(w.id, 'donated')} />
+                    <WalkInButton label="Not eligible today" onClick={() => decideWalkIn(w.id, 'ineligible')} />
+                    <WalkInButton label="Did not come" onClick={() => decideWalkIn(w.id, 'noshow')} />
                   </div>
                 </article>
               ))}
@@ -123,12 +166,24 @@ export default function OrgHome() {
                         On the way
                       </span>
                     </div>
-                    <p className="mt-2.5 text-xs text-soft">Did you receive the blood from {r.donorName.split(' ')[0]}?</p>
+                    <p className="mt-2.5 text-xs text-soft">
+                      {notYetIds.includes(r.id)
+                        ? 'OK. The request stays open, and we will ask again later.'
+                        : `Did you receive the blood from ${r.donorName.split(' ')[0]}?`}
+                    </p>
                     <div className="mt-2.5 flex gap-2">
                       <WalkInButton
                         label="Yes, received"
                         primary
                         onClick={() => confirm(r.id, r.requestId).catch(() => {})}
+                      />
+                      <WalkInButton
+                        label="Not yet"
+                        onClick={() =>
+                          notYet(r.id, r.requestId)
+                            .then(() => setNotYetIds((ids) => [...ids, r.id]))
+                            .catch(() => {})
+                        }
                       />
                     </div>
                   </article>
@@ -152,6 +207,9 @@ export default function OrgHome() {
         <section className="nav:rounded-2xl nav:border nav:border-line nav:bg-surface nav:p-[18px]">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-[15px] font-semibold">Your requests</h2>
+            <Link to="/activity" className="text-[13px] font-semibold text-brand">
+              See all
+            </Link>
           </div>
           {ownRequests.length === 0 ? (
             <p className="text-xs text-soft">No open requests. Verified staff requests go straight to donors.</p>

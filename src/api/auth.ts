@@ -23,9 +23,10 @@ export function toUser(me: ApiMe): User {
     contact: me.contact,
     role: me.platformRole,
     telegram: me.telegram,
+    lastDecline: me.lastDecline ?? undefined,
     memberships:
       m && (m.status === 'pending' || m.status === 'active')
-        ? [{ orgId: m.organizationId, orgName: m.organizationName, level: m.role, status: m.status, position: m.title ?? '' }]
+        ? [{ orgId: m.organizationId, orgName: m.organizationName, level: m.role, status: m.status, position: m.title ?? '', memberSince: m.since ?? undefined }]
         : [],
   }
 }
@@ -41,5 +42,9 @@ export function toDonorProfile(me: ApiMe): DonorProfile | null {
     donations: d.donations,
     livesImpacted: d.livesImpacted,
     lastDonation: d.lastDonationDate ?? undefined,
+    age: d.age,
+    weightKg: d.weightKg,
+    lat: d.lat,
+    lng: d.lng,
   }
 }
