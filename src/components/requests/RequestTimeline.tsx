@@ -1,13 +1,17 @@
-import { formatTime } from '../../lib/format'
+import { cn, formatTime } from '../../lib/format'
 import type { BloodRequest } from '../../types'
-import { cn } from '../../lib/format'
 import { IconCheck, IconX } from '../icons'
 
-const STEPS = ['Submitted', 'In review', 'Verified', 'Responding', 'Fulfilled'] as const
+const STEPS = [
+  { label: 'Request sent', note: 'Your request reached Red Drop' },
+  { label: 'Hospital slip in review', note: 'An admin checks the document' },
+  { label: 'Verified', note: 'Compatible donors are alerted' },
+  { label: 'Donors confirming', note: 'Confirmed donors will contact the requester' },
+  { label: 'Fulfilled', note: 'All units received' },
+] as const
 
-// design-system.md § Timeline: 5 steps, done steps green+check, current step
-// brand red, later steps empty. A stopped request shows a red cross at the
-// step it stopped, labelled Cancelled/Expired/Rejected instead of continuing.
+// Done steps green + check, the current step brand red with a pulse, later steps empty. A stopped
+// request shows a red cross at the step it stopped, labelled Cancelled/Expired/Rejected.
 const STAGE_INDEX = { pending: 1, verified: 2, responding: 3 } as const
 
 function stepIndex({ status, reachedStage }: BloodRequest) {
@@ -42,50 +46,46 @@ export function RequestTimeline({ request }: { request: BloodRequest }) {
   const fulfilled = request.status === 'fulfilled'
 
   return (
-    <div>
-      <div className="relative">
-        <div className="absolute top-[9px] right-2.5 left-2.5 h-0.5 bg-line" />
-        <div className="relative flex justify-between">
-          {STEPS.map((_, i) => {
-            const isStopped = stopped && i === current
-            const done = i < current || (fulfilled && i === current)
-            if (isStopped) {
-              return (
-                <span
-                  key={i}
-                  className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-dark text-white"
-                >
-                  <IconX size={11} strokeWidth={3} />
+    <ol className="flex flex-col">
+      {STEPS.map((step, i) => {
+        const isStopped = !!stopped && i === current
+        const done = i < current || (fulfilled && i === current)
+        const isCurrent = i === current && !isStopped && !done
+        const last = i === STEPS.length - 1
+        // The line below a step is green once the step after it has been reached.
+        const lineDone = i < current || (fulfilled && i < STEPS.length)
+
+        return (
+          <li key={step.label} className="flex gap-3.5">
+            <div className="flex flex-col items-center">
+              {isStopped ? (
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-dark text-white">
+                  <IconX size={14} strokeWidth={3} />
                 </span>
-              )
-            }
-            if (done) {
-              return (
-                <span
-                  key={i}
-                  className="flex size-5 shrink-0 items-center justify-center rounded-full bg-green text-white"
-                >
-                  <IconCheck size={11} strokeWidth={3} />
+              ) : done ? (
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-green-solid text-white">
+                  <IconCheck size={14} strokeWidth={3} />
                 </span>
-              )
-            }
-            if (i === current) {
-              return <span key={i} className="size-5 shrink-0 rounded-full bg-brand" />
-            }
-            return <span key={i} className="size-5 shrink-0 rounded-full border-2 border-line bg-surface" />
-          })}
-        </div>
-      </div>
-      <div className="mt-2.5 flex justify-between">
-        {STEPS.map((label, i) => (
-          <div key={label} className={cn('w-14 text-[11px] font-semibold', i === 4 && 'text-right')}>
-            <div className={i > current && !stopped ? 'text-soft' : undefined}>
-              {stopped && i === current ? stopped : label}
+              ) : isCurrent ? (
+                <span className="flex size-7 shrink-0 animate-pulse items-center justify-center rounded-full border-2 border-brand">
+                  <span className="size-3 rounded-full bg-brand" />
+                </span>
+              ) : (
+                <span className="size-7 shrink-0 rounded-full border-2 border-line bg-surface" />
+              )}
+              {!last && <span className={cn('min-h-5 w-0.5 flex-1', lineDone ? 'bg-green' : 'bg-line')} />}
             </div>
-            {i === 0 && <div className="mt-0.5 text-[10px] font-normal text-soft">{formatTime(request.createdAt)}</div>}
-          </div>
-        ))}
-      </div>
-    </div>
+            <div className={cn('flex flex-col gap-0.5', !last && 'pb-4')}>
+              <span className={cn('text-[15px] font-bold', i > current && !isStopped && 'text-soft')}>
+                {isStopped ? stopped : step.label}
+              </span>
+              <span className="text-[13px] text-soft">
+                {i === 0 ? formatTime(request.createdAt) : isStopped ? 'The request stopped here' : step.note}
+              </span>
+            </div>
+          </li>
+        )
+      })}
+    </ol>
   )
 }

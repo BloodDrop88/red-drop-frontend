@@ -45,9 +45,9 @@ export default function AdminUsers() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-5 pt-7 pb-10 nav:max-w-none nav:px-8 nav:pt-8 nav:pb-12">
+    <main className="rd-stagger mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-5 pt-7 pb-10 nav:max-w-none nav:px-8 nav:pt-8 nav:pb-12">
       <div>
-        <h1 className="font-display text-[22px] font-semibold nav:text-2xl">Users</h1>
+        <h1 className="text-[22px] font-extrabold nav:text-2xl">Users</h1>
         <p className="mt-1 text-[13px] text-soft">Correct someone's details, or set a new password when they lose theirs.</p>
       </div>
 
@@ -61,7 +61,7 @@ export default function AdminUsers() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by name, email or phone"
-          className="w-full rounded-2xl border border-line bg-surface py-3.5 pr-3.5 pl-10.5 text-sm"
+          className="h-[46px] w-full rounded-full border border-transparent bg-background transition focus:border-brand focus:bg-surface focus:ring-4 focus:ring-brand/12 focus:outline-none pr-4 pl-11 text-sm"
         />
       </label>
 
@@ -149,9 +149,9 @@ function UserCard({
   }
 
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-3.5">
+    <article className="flex flex-col gap-3 rounded-3xl glass p-3.5">
       <div className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-tint font-display text-sm font-bold text-brand">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-tint text-sm font-extrabold text-brand">
           {user.name.charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
@@ -201,13 +201,13 @@ function UserCard({
             errors={fieldErrors.newPassword}
           />
           <div className="flex gap-2.5">
-            <button type="button" onClick={onClose} className="flex-1 rounded-2xl border border-line py-3 text-sm font-semibold">
+            <button type="button" onClick={onClose} className="flex-1 rounded-full bg-neutral-tint py-3 text-sm font-semibold">
               Cancel
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="flex-1 rounded-2xl bg-brand py-3 text-sm font-semibold text-white disabled:opacity-60"
+              className="flex-1 rounded-full bg-brand py-3 text-sm font-semibold text-white disabled:opacity-60"
             >
               {busy ? 'Saving…' : 'Save'}
             </button>

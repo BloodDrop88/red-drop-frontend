@@ -82,24 +82,28 @@ export default function RequestNew() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] sm:max-w-[600px] flex-1 flex-col gap-[22px] px-5 pt-7 pb-10">
+    <main className="rd-stagger mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-5 pt-5 pb-10 nav:max-w-[760px] nav:pt-8">
       <div className="flex items-center gap-3.5">
         <button
           type="button"
           aria-label="Back"
           onClick={() => navigate(-1)}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full glass text-ink transition active:scale-95"
         >
           <IconChevronLeft size={20} />
         </button>
-        <h1 className="font-display text-lg font-semibold">Request blood</h1>
+        <h1 className="text-[22px] font-extrabold tracking-tight">Request blood</h1>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-[22px]">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex flex-col gap-[22px] nav:rounded-[32px] nav:p-8 nav:glass"
+      >
         {formError && <Note tone="bad">{formError}</Note>}
 
         <div>
-          <label className="text-[13px] font-semibold">Blood type needed</label>
+          <label className="text-[13px] font-bold text-label">Blood type needed</label>
           <div className="mt-2.5">
             <BloodTypeChips value={bloodType} onChange={setBloodType} />
           </div>
@@ -107,7 +111,7 @@ export default function RequestNew() {
         </div>
 
         <div>
-          <label className="text-[13px] font-semibold">Urgency</label>
+          <label className="text-[13px] font-bold text-label">Urgency</label>
           <div className="mt-2.5">
             <SegmentedControl
               aria-label="Urgency"
@@ -124,22 +128,22 @@ export default function RequestNew() {
         </div>
 
         <Card className="flex items-center justify-between px-4 py-3">
-          <span className="text-sm font-semibold">Units needed</span>
+          <span className="text-[15px] font-bold">Units needed</span>
           <Stepper value={units} onChange={setUnits} label="units" />
         </Card>
         {errors.unitsNeeded && <p className="-mt-4 text-xs text-brand">{errors.unitsNeeded}</p>}
 
         {staff ? (
           <div className="flex flex-col gap-2.5">
-            <span className="text-[13px] font-semibold">Hospital</span>
-            <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-3.5 text-sm">
+            <span className="text-[13px] font-bold text-label">Hospital</span>
+            <div className="flex h-[52px] items-center gap-2.5 rounded-2xl bg-background px-4 text-[15px]">
               <IconPin size={18} className="text-soft" />
               {user?.memberships[0]?.orgName}
             </div>
           </div>
         ) : (
           <label className="flex flex-col gap-2.5">
-            <span className="text-[13px] font-semibold">Hospital</span>
+            <span className="text-[13px] font-bold text-label">Hospital</span>
             <span className="relative">
               <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-soft">
                 <IconPin size={18} />
@@ -147,7 +151,7 @@ export default function RequestNew() {
               <select
                 value={hospitalId}
                 onChange={(e) => setHospitalId(e.target.value)}
-                className="w-full appearance-none rounded-2xl border border-line bg-surface py-3.5 pr-3.5 pl-10.5 text-sm"
+                className="h-[52px] w-full appearance-none rounded-2xl border border-transparent bg-background pr-3.5 pl-10.5 text-[15px] transition focus:border-brand focus:bg-surface focus:ring-4 focus:ring-brand/12 focus:outline-none"
               >
                 <option value="">Choose a hospital</option>
                 {hospitals.map((h) => (
@@ -162,18 +166,18 @@ export default function RequestNew() {
         )}
 
         <label className="flex flex-col gap-2.5">
-          <span className="text-[13px] font-semibold">Additional notes (optional)</span>
+          <span className="text-[13px] font-bold text-label">Additional notes (optional)</span>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="e.g. needed before surgery tomorrow morning"
-            className="h-16 resize-none rounded-2xl border border-line bg-surface p-3.5 text-sm"
+            className="h-20 resize-none rounded-2xl border border-transparent bg-background p-4 text-[15px] transition focus:border-brand focus:bg-surface focus:ring-4 focus:ring-brand/12 focus:outline-none"
           />
           {errors.notes && <p className="text-xs text-brand">{errors.notes}</p>}
         </label>
 
         <div>
-          <label className="text-[13px] font-semibold">Hospital documentation</label>
+          <label className="text-[13px] font-bold text-label">Hospital documentation</label>
           {staff ? (
             <div className="mt-2.5 flex items-center gap-2.5 rounded-2xl bg-green-tint px-3.5 py-3 text-green">
               <IconShield size={16} />
@@ -202,11 +206,11 @@ export default function RequestNew() {
         </div>
 
         {/* Stays in reach on a phone while the form scrolls. */}
-        <div className="sticky bottom-0 -mx-5 bg-linear-to-t from-background from-70% to-transparent px-5 pt-3 pb-3 sm:static sm:mx-0 sm:bg-none sm:p-0">
+        <div className="sticky bottom-0 -mx-5 bg-linear-to-t from-page from-70% to-transparent px-5 pt-3 pb-3 sm:static sm:mx-0 sm:bg-none sm:p-0">
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-2xl bg-brand py-4 font-display text-[15px] font-semibold text-white disabled:opacity-60"
+            className="h-14 w-full rounded-full bg-brand text-base font-extrabold text-white shadow-[0_10px_24px_rgb(184_50_63/0.28)] transition active:scale-[0.97] disabled:opacity-60"
           >
             {submitting ? 'Sending…' : 'Send request'}
           </button>

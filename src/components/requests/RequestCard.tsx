@@ -1,12 +1,10 @@
-import { Link } from 'react-router-dom'
+import { Link } from '../../lib/links'
+import { markTile } from '../../lib/transitions'
 import { cn, formatDistance, timeAgo } from '../../lib/format'
 import type { BloodRequest } from '../../types'
-import { BloodTypeAvatar } from '../ui/BloodTypeAvatar'
 import { UrgencyBadge } from '../ui/UrgencyBadge'
-import { IconClock } from '../icons'
 
-// Full card used on the Requests feed (Requests.html) — richer than
-// RequestListItem, which is the compact row used on Home.
+// Full card used on the Requests feed — richer than RequestListItem, the compact row on Home.
 export function RequestCard({
   request,
   canRespond,
@@ -15,37 +13,47 @@ export function RequestCard({
 }: {
   request: BloodRequest
   canRespond: boolean
-  // screens.md: cards show Respond, Responded or View.
+  // Cards show Respond, Responded or View.
   responded?: boolean
   className?: string
 }) {
+  const distance = formatDistance(request.distanceKm)
   return (
-    <article className={cn('flex flex-col gap-3 rounded-2xl border border-line bg-surface p-3.5', className)}>
-      <div className="flex items-center gap-3">
-        <BloodTypeAvatar bloodType={request.bloodType} tone={request.urgency === 'normal' ? 'neutral' : 'brand'} />
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold">{request.hospital}</div>
-          <div className="mt-0.5 text-xs text-soft">
-            {formatDistance(request.distanceKm) ?? 'Distance unknown'} away
-          </div>
+    <article
+      data-row
+      className={cn(
+        'flex items-center gap-3 rounded-[22px] glass-sm px-4 py-3.5',
+        className,
+      )}
+    >
+      <span
+        data-tile
+        className={cn(
+          'flex size-12 flex-none items-center justify-center rounded-2xl text-base font-extrabold',
+          request.urgency === 'normal' ? 'bg-neutral-tint text-ink' : 'bg-brand-tint text-brand',
+        )}
+      >
+        {request.bloodType}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[15px] font-bold">{request.hospital}</div>
+        <div className="mt-0.5 text-[13px] text-soft">
+          {distance ? `${distance} away` : 'Distance unknown'} · {timeAgo(request.createdAt)}
         </div>
-        <UrgencyBadge urgency={request.urgency} />
+        <div className="mt-1.5">
+          <UrgencyBadge urgency={request.urgency} />
+        </div>
       </div>
-      <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-xs text-soft">
-          <IconClock size={14} />
-          {timeAgo(request.createdAt)}
-        </span>
-        <Link
-          to={`/requests/${request.id}`}
-          className={cn(
-            'inline-flex min-h-11 items-center rounded-[10px] px-4.5 py-2 text-[13px] font-semibold',
-            canRespond ? 'bg-brand text-white' : 'bg-neutral-tint text-ink',
-          )}
-        >
-          {canRespond ? 'Respond' : responded ? 'Responded' : 'View'}
-        </Link>
-      </div>
+      <Link
+        to={`/requests/${request.id}`}
+        onClick={markTile}
+        className={cn(
+          'inline-flex h-11 flex-none items-center rounded-full px-5 text-[13px] font-bold transition active:scale-[0.97]',
+          canRespond ? 'bg-brand text-white shadow-[0_8px_18px_rgb(184_50_63/0.25)]' : 'bg-neutral-tint text-ink',
+        )}
+      >
+        {canRespond ? 'Respond' : responded ? 'Responded' : 'View'}
+      </Link>
     </article>
   )
 }

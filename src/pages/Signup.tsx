@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { Link } from '../lib/links'
 import { ApiError } from '../api/client'
 import { AuthShell } from '../components/layout/AuthShell'
 import { Note } from '../components/ui/Note'
@@ -38,7 +39,12 @@ export default function Signup() {
   }
 
   return (
-    <AuthShell subtitle="Create your account">
+    <AuthShell
+      title="Create account"
+      subtitle="Join Red Drop and help someone today."
+      panelTitle="Be someone's hero."
+      panelText="Create an account to get alerts for your blood type and ask for blood when you need it."
+    >
       <StepProgress step={1} label="Account" />
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
@@ -74,15 +80,15 @@ export default function Signup() {
         <button
           type="submit"
           disabled={submitting}
-          className="mt-3 w-full rounded-[14px] bg-brand p-4 font-display text-[15px] font-semibold text-white disabled:opacity-60"
+          className="mt-1 h-14 w-full rounded-full bg-brand text-base font-extrabold text-white shadow-[0_10px_24px_rgb(184_50_63/0.28)] transition hover:-translate-y-px active:scale-[0.97] disabled:opacity-60"
         >
           {submitting ? 'Creating account…' : 'Continue'}
         </button>
       </form>
 
-      <p className="text-center text-[13px] text-soft">
+      <p className="text-center text-sm text-soft">
         Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-brand">
+        <Link to="/login" className="font-extrabold text-brand">
           Log in
         </Link>
       </p>

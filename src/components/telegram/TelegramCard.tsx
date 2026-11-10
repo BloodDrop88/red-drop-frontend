@@ -62,7 +62,7 @@ export function TelegramCard() {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+    <div className="flex flex-col gap-3 rounded-3xl glass p-4">
       <div className="flex items-center gap-2.5">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neutral-tint text-ink">
           <IconSend size={20} />
@@ -90,7 +90,7 @@ export function TelegramCard() {
             href={deepLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-xl bg-brand px-3 py-2.5 text-center text-[13px] font-semibold text-white"
+            className="rounded-full bg-brand px-3 py-2.5 text-center text-[13px] font-semibold text-white"
           >
             Open Telegram
           </a>
@@ -103,7 +103,7 @@ export function TelegramCard() {
           type="button"
           onClick={getLink}
           disabled={busy}
-          className="rounded-xl bg-brand px-3 py-2.5 text-[13px] font-semibold text-white disabled:opacity-60"
+          className="rounded-full bg-brand px-3 py-2.5 text-[13px] font-semibold text-white disabled:opacity-60"
         >
           {busy ? 'Getting your link…' : 'Connect Telegram'}
         </button>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { Link } from '../lib/links'
 import { IconBell, IconChevronLeft, IconChevronRight } from '../components/icons'
 import { Note } from '../components/ui/Note'
 import { cn, timeAgo } from '../lib/format'
@@ -32,17 +33,17 @@ export default function Notifications() {
   }, [fetch, markAllRead])
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] sm:max-w-[600px] flex-1 flex-col gap-[18px] px-5 pt-7 pb-10">
+    <main className="rd-stagger mx-auto flex w-full max-w-[480px] nav:max-w-[760px] flex-1 flex-col gap-[18px] px-5 pt-7 pb-10">
       <div className="flex items-center gap-3.5">
         <button
           type="button"
           aria-label="Back"
           onClick={() => navigate(-1)}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full glass text-ink"
         >
           <IconChevronLeft size={20} />
         </button>
-        <h1 className="font-display text-lg font-semibold">Notifications</h1>
+        <h1 className="text-lg font-extrabold">Notifications</h1>
       </div>
 
       {error && <Note tone="bad">{error}</Note>}
@@ -60,7 +61,7 @@ export default function Notifications() {
       {!loaded && !error ? (
         <p className="py-10 text-center text-sm text-soft">Loading…</p>
       ) : loaded && items.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-10 text-center">
+        <div className="flex flex-col items-center gap-2 rounded-3xl glass px-4 py-10 text-center">
           <span className="flex size-11 items-center justify-center rounded-full bg-neutral-tint text-ink">
             <IconBell size={20} />
           </span>
@@ -68,7 +69,7 @@ export default function Notifications() {
           <p className="text-xs text-soft">Alerts and updates about your requests and donations will show here.</p>
         </div>
       ) : (
-        <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
+        <ul className="overflow-hidden rounded-3xl glass">
           {items.map((notification, index) => {
             const view = describeNotification(notification)
             const content = (

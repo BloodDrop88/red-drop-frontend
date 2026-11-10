@@ -1,34 +1,137 @@
 @import 'tailwindcss';
 
-/* Design tokens from PROJECT_BRIEF.md — match exactly, don't restyle. */
-@theme {
-  --color-background: #fbf5f3;
-  --color-surface: #ffffff;
-  --color-ink: #241c1a;
-  --color-soft: #7a6f6a;
-  --color-line: #ece1dd;
-  --color-brand: #c81e3a;
-  --color-brand-tint: #fbe2e6;
-  --color-brand-dark: #7a0f22;
-  --color-neutral-tint: #f1edea;
-  --color-green: #2f7d4f;
-  --color-green-tint: #e3f3e9;
-  --color-muted: #a79c96;
-  /* "Pending review" badge on RequestStatus.html (not in the brief's table). */
-  --color-warning: #854f0b;
-  --color-warning-tint: #faeeda;
+@custom-variant dark (&:where(.dark, .dark *));
 
-  --font-sans: 'Manrope', system-ui, sans-serif;
-  --font-display: 'Sora', sans-serif;
+/* Design tokens from the "Red Drop — UI redesign" canvas. Light values here, dark overrides below. */
+@theme {
+  --color-page: #f7efee;
+  --color-background: rgb(255 255 255 / 0.45);
+  --color-surface: #ffffff;
+  --color-ink: #1f1b1b;
+  --color-label: #4a4443;
+  --color-soft: #6b6463;
+  --color-line: #eee9e7;
+  --color-brand: #b8323f;
+  --color-brand-tint: #fbe9ea;
+  --color-brand-dark: #8f2430;
+  --color-brand-deep: #6e1d26;
+  --color-neutral-tint: #f3f1f0;
+  --color-green: #1e7a46;
+  --color-green-tint: #e7f4ec;
+  --color-muted: #857d7b;
+  --color-warning: #8a4b06;
+  --color-warning-tint: #fdf1dc;
+  /* Solid fills that carry white icons; they stay dark enough in both themes. */
+  --color-green-solid: #1e7a46;
+  --color-warning-solid: #a85f08;
+  --color-blue: #1f6fb5;
+  --color-blue-tint: #e8f1fb;
+  --color-banner: #2b2626;
+  --color-rail: #1f1b1b;
+  --color-map: #f2efeb;
+  --glass-alpha: 58%;
+  --glass-ring: rgb(255 255 255 / 0.75);
+  --glass-drop:
+    0 1px 2px rgb(120 40 50 / 0.08), 0 8px 22px rgb(120 40 50 / 0.12), 0 22px 48px rgb(120 40 50 / 0.1);
+  --glass-drop-sm: 0 1px 2px rgb(120 40 50 / 0.08), 0 4px 12px rgb(120 40 50 / 0.12);
+  --tile-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 1px 2px rgb(120 40 50 / 0.06), 0 6px 16px rgb(120 40 50 / 0.1);
+
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
 
   /* Drawer nav turns into inline header links at this width. */
   --breakpoint-nav: 860px;
 }
 
+/* Dark palette (soft grey): page #232326 · cards #2D2D31 · inner #37373C · text #F2F2F4 / #CACACF / #A3A3A9.
+   Brand red stays for fills; red text lifts to #F06B78 (rules below). Tints darken. */
+.dark {
+  color-scheme: dark;
+  --color-page: #232326;
+  /* Inner fills are translucent in dark so they sit on the glass like everything else. */
+  --color-background: rgb(255 255 255 / 0.07);
+  --color-surface: #2d2d31;
+  --color-ink: #f2f2f4;
+  --color-label: #cacacf;
+  --color-soft: #a3a3a9;
+  --color-line: rgb(255 255 255 / 0.1);
+  --color-brand-tint: #4a2c31;
+  --color-brand-deep: #f2b8be;
+  --color-neutral-tint: rgb(255 255 255 / 0.1);
+  --color-green: #4fb27c;
+  --color-green-tint: #233a2c;
+  --color-muted: #8b8b92;
+  --color-warning: #e6b255;
+  --color-warning-tint: #46381f;
+  --color-blue: #6db3f2;
+  --color-blue-tint: #23364a;
+  --color-banner: #17171a;
+  --color-rail: #17171a;
+  --color-map: #2a2a2e;
+  --glass-alpha: 72%;
+  --glass-ring: rgb(255 255 255 / 0.08);
+  --glass-drop: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.3);
+  --glass-drop-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 14px rgb(0 0 0 / 0.3);
+  --tile-shadow: none;
+}
+
+/* One frosted-glass surface for every card and panel, light and dark. */
+@utility glass {
+  background-color: color-mix(in oklab, var(--color-surface) var(--glass-alpha), transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-ring),
+    var(--glass-drop);
+}
+
+/* The same glass with a shorter shadow, for cards inside a scrolling list: the list clips anything that
+   spills past its edge, so the shadow has to stay inside the list's padding. */
+@utility glass-sm {
+  background-color: color-mix(in oklab, var(--color-surface) var(--glass-alpha), transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-ring),
+    var(--glass-drop-sm);
+}
+
+/* A card that sits on the page on phones (glass) and inside a glass panel on desktop (a plain inner fill),
+   so it never looks like glass stacked on glass. */
+@utility tile {
+  background-color: color-mix(in oklab, var(--color-surface) var(--glass-alpha), transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-ring),
+    var(--glass-drop);
+  @media (min-width: 860px) {
+    background-color: var(--color-background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: var(--tile-shadow);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background-color: var(--color-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 @layer base {
   body {
     margin: 0;
-    background-color: var(--color-background);
+    background-color: var(--color-page);
+    /* The artifact's rose backdrop: four soft glows (rose, peach, red, gold) over a warm base. */
+    background-image:
+      radial-gradient(60% 40% at 8% 6%, rgb(232 93 108 / 0.3), transparent 70%),
+      radial-gradient(50% 40% at 95% 12%, rgb(255 170 130 / 0.32), transparent 70%),
+      radial-gradient(60% 45% at 80% 92%, rgb(184 50 63 / 0.2), transparent 70%),
+      radial-gradient(45% 35% at 10% 80%, rgb(255 206 120 / 0.24), transparent 70%);
+    background-attachment: fixed;
     color: var(--color-ink);
     font-family: var(--font-sans);
   }
@@ -40,5 +143,124 @@
   input::placeholder,
   textarea::placeholder {
     color: var(--color-muted);
+  }
+}
+
+/* Red text lifts in dark mode for contrast; text on a white pill keeps the plain brand red. */
+.dark .text-brand,
+.dark .text-brand-dark {
+  color: #f06b78;
+}
+.dark .bg-white.text-brand,
+.dark .bg-white.text-brand-dark {
+  color: var(--color-brand);
+}
+.dark body {
+  background-color: #1d1d20;
+  background-image:
+    radial-gradient(60% 40% at 8% 6%, rgb(184 50 63 / 0.3), transparent 70%),
+    radial-gradient(50% 40% at 95% 12%, rgb(255 140 110 / 0.12), transparent 70%),
+    radial-gradient(60% 45% at 80% 92%, rgb(184 50 63 / 0.22), transparent 70%),
+    radial-gradient(45% 35% at 10% 80%, rgb(110 90 210 / 0.12), transparent 70%);
+}
+/* Night-mode map: invert the light OpenStreetMap tiles. */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.88) saturate(0.7);
+}
+
+/* ---------- Motion ---------- */
+@keyframes rd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rd-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes rd-reveal {
+  from {
+    clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+
+/* Staggered rise: put `rd-stagger` on a container and its children fade up one after another. */
+.rd-stagger > * {
+  animation: rd-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rd-stagger > *:nth-child(2) { animation-delay: 0.04s; }
+.rd-stagger > *:nth-child(3) { animation-delay: 0.08s; }
+.rd-stagger > *:nth-child(4) { animation-delay: 0.12s; }
+.rd-stagger > *:nth-child(5) { animation-delay: 0.16s; }
+.rd-stagger > *:nth-child(6) { animation-delay: 0.20s; }
+.rd-stagger > *:nth-child(7) { animation-delay: 0.24s; }
+.rd-stagger > *:nth-child(8) { animation-delay: 0.28s; }
+.rd-stagger > *:nth-child(9) { animation-delay: 0.32s; }
+.rd-stagger > *:nth-child(n + 10) {
+  animation-delay: 0.36s;
+}
+
+/* View transitions between pages. The old page fades out quickly; the new page shows at once and its
+   content rises in with the stagger above. Persistent chrome (rail, bottom bar, bell) has its own
+   view-transition-name in AppNav so it stays put. */
+::view-transition-old(root) {
+  animation: rd-fade-out 0.12s ease both;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* List -> detail: the tapped blood-type tile (named at click time by markTile) morphs into the circle on the request page. */
+[data-tile-active] {
+  view-transition-name: request-tile;
+}
+::view-transition-group(request-tile) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(request-tile),
+::view-transition-new(request-tile) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+}
+
+/* Theme switch: the new look spreads outward from the control that was clicked. */
+html[data-vt='theme']::view-transition-old(root) {
+  animation: none;
+  z-index: 1;
+}
+html[data-vt='theme']::view-transition-new(root) {
+  animation: rd-reveal 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  z-index: 2;
+}
+
+/* Reduce motion is a device setting read by the browser; nothing to do with the backend. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

@@ -17,7 +17,7 @@ export function RequestsPerDayChart({ days }: { days: DayCount[] }) {
   const total = days.reduce((sum, d) => sum + d.requests, 0)
 
   return (
-    <figure className="m-0 rounded-2xl border border-line bg-surface p-4">
+    <figure className="m-0 rounded-3xl glass p-4">
       <figcaption className="flex items-baseline justify-between gap-3">
         <span className="text-[15px] font-semibold">Requests, last 7 days</span>
         <span className="text-xs text-soft">{total} in 7 days</span>
@@ -34,14 +34,14 @@ export function RequestsPerDayChart({ days }: { days: DayCount[] }) {
             >
               <span
                 className={cn(
-                  'pointer-events-none absolute top-0 z-10 hidden rounded-lg bg-ink px-2 py-1 text-[11px] font-medium whitespace-nowrap text-white group-hover:block group-focus-visible:block',
+                  'pointer-events-none absolute top-0 z-10 hidden rounded-lg bg-ink px-2 py-1 text-[11px] font-medium whitespace-nowrap text-surface group-hover:block group-focus-visible:block',
                   // The days at the edges open inward, so the tooltip stays on a phone's screen.
                   index < 2 ? 'left-0' : index > 4 ? 'right-0' : 'left-1/2 -translate-x-1/2',
                 )}
               >
                 {fullDate(day.date)}: {unit(day.requests)}
               </span>
-              {isPeak && <span className="mb-1 font-display text-xs font-semibold">{day.requests}</span>}
+              {isPeak && <span className="mb-1 text-xs font-extrabold">{day.requests}</span>}
               <span
                 className={cn('w-full max-w-7 rounded-t-[4px]', day.requests > 0 ? 'bg-brand' : 'bg-line')}
                 // A day with none keeps a sliver, so it reads as zero and not as missing.

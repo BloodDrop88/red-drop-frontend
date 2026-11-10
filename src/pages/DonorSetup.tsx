@@ -98,18 +98,18 @@ export default function DonorSetup({ editing = false }: { editing?: boolean }) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] sm:max-w-[600px] flex-1 flex-col px-5 pt-7 pb-7">
+    <main className="rd-stagger mx-auto flex w-full max-w-[480px] nav:max-w-[760px] flex-1 flex-col px-5 pt-7 pb-7">
       <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col gap-5">
         <div className="flex items-center gap-3.5">
           <button
             type="button"
             aria-label="Back"
             onClick={() => navigate(-1)}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full glass text-ink"
           >
             <IconChevronLeft size={20} />
           </button>
-          <h1 className="font-display text-lg font-semibold">Donor profile</h1>
+          <h1 className="text-lg font-extrabold">Donor profile</h1>
         </div>
 
         {!editing && <StepProgress step={3} label="Profile" />}
@@ -164,7 +164,7 @@ export default function DonorSetup({ editing = false }: { editing?: boolean }) {
             type="button"
             onClick={shareLocation}
             disabled={locating}
-            className="flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-2.5 text-[13px] font-semibold text-ink disabled:opacity-60"
+            className="flex items-center justify-center gap-2 rounded-3xl glass px-3 py-2.5 text-[13px] font-semibold text-ink disabled:opacity-60"
           >
             <IconPin size={16} />
             {locating ? 'Finding your location…' : coords ? 'Location shared. Update it' : 'Use my current location'}
@@ -178,7 +178,7 @@ export default function DonorSetup({ editing = false }: { editing?: boolean }) {
         <button
           type="submit"
           disabled={submitting}
-          className="mt-auto w-full rounded-[14px] bg-brand p-4 font-display text-[15px] font-semibold text-white disabled:opacity-60"
+          className="mt-auto w-full rounded-full bg-brand p-4 text-[15px] font-extrabold text-white disabled:opacity-60"
         >
           {submitting ? 'Saving…' : editing ? 'Save changes' : 'Finish setup'}
         </button>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { Link } from '../lib/links'
 import * as authApi from '../api/auth'
 import { ApiError } from '../api/client'
 import {
@@ -32,17 +33,17 @@ export default function OrgSetup() {
   if (user?.memberships[0]) return <Navigate to="/profile/organization" replace />
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[22px] px-5 pt-7 pb-10">
+    <main className="rd-stagger mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[22px] px-5 pt-7 pb-10">
       <div className="flex items-center gap-3.5">
         <button
           type="button"
           aria-label="Back"
           onClick={() => navigate(-1)}
-          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full glass text-ink"
         >
           <IconChevronLeft size={20} />
         </button>
-        <h1 className="font-display text-lg font-semibold">Organization</h1>
+        <h1 className="text-lg font-extrabold">Organization</h1>
       </div>
 
       <StepProgress step={3} label="Profile" />
@@ -98,7 +99,7 @@ function JoinTab({ onRegister }: { onRegister: () => void }) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search hospitals or blood banks"
-          className="w-full rounded-[14px] border border-line bg-surface py-3.5 pr-3.5 pl-10.5 text-sm placeholder:text-muted"
+          className="h-[46px] w-full rounded-full border border-transparent bg-background transition focus:border-brand focus:bg-surface focus:ring-4 focus:ring-brand/12 focus:outline-none pr-4 pl-11 text-sm placeholder:text-muted"
         />
       </label>
 
@@ -113,7 +114,7 @@ function JoinTab({ onRegister }: { onRegister: () => void }) {
           <Link
             key={org.id}
             to={`/onboarding/organization/join/${org.id}`}
-            className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3.5"
+            className="flex items-center gap-3 rounded-3xl glass p-3.5"
           >
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neutral-tint text-ink">
               <IconBuilding size={20} />
@@ -267,7 +268,7 @@ function RegisterTab() {
             type="button"
             onClick={shareLocation}
             disabled={locating}
-            className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-[14px] border border-line bg-surface p-3.5 text-sm font-semibold disabled:opacity-60"
+            className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-3xl glass p-3.5 text-sm font-semibold disabled:opacity-60"
           >
             <IconPin size={18} />
             {locating ? 'Getting your location…' : 'Use my current location'}
@@ -291,7 +292,7 @@ function RegisterTab() {
       <button
         type="submit"
         disabled={submitting}
-        className="rounded-2xl bg-brand py-4 font-display text-[15px] font-semibold text-white disabled:opacity-60"
+        className="rounded-full bg-brand py-4 text-[15px] font-extrabold text-white disabled:opacity-60"
       >
         {submitting ? 'Submitting…' : 'Submit for verification'}
       </button>

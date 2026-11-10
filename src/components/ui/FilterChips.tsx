@@ -13,7 +13,7 @@ export function FilterChips<T extends string>({
   'aria-label': string
 }) {
   return (
-    <div role="group" aria-label={ariaLabel} className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none] nav:mx-0 nav:px-0">
+    <div role="group" aria-label={ariaLabel} className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none] nav:mx-0 nav:px-0">
       {options.map((o) => (
         <button
           key={o.value}
@@ -21,8 +21,8 @@ export function FilterChips<T extends string>({
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'min-h-10 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold whitespace-nowrap',
-            value === o.value ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink',
+            'min-h-10 shrink-0 rounded-full px-4 text-[13px] font-bold whitespace-nowrap transition active:scale-[0.97]',
+            value === o.value ? 'bg-ink text-surface' : 'bg-background text-ink hover:bg-neutral-tint',
           )}
         >
           {o.label}

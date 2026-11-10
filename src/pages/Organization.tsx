@@ -66,28 +66,28 @@ export default function Organization() {
   const leaveLabel = active ? 'Leave organization' : applyingToRegister ? 'Withdraw registration' : 'Withdraw request'
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] sm:max-w-[600px] flex-1 flex-col gap-[22px] px-5 pt-7 pb-10">
-      <div className="flex items-center gap-3.5">
+    <main className="rd-stagger mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-5 pb-6 nav:max-w-none nav:rounded-[32px] nav:p-8 nav:glass">
+      <div className="flex items-center gap-3.5 nav:pr-14">
         <button
           type="button"
           aria-label="Back"
           onClick={() => navigate(-1)}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full glass text-ink nav:hidden"
         >
           <IconChevronLeft size={20} />
         </button>
-        <h1 className="font-display text-lg font-semibold">Organization</h1>
+        <h1 className="text-[22px] font-extrabold tracking-tight nav:text-3xl">Organization</h1>
       </div>
 
       <div className="flex flex-col items-center gap-2 text-center">
-        <span className="flex size-16 items-center justify-center rounded-[18px] bg-neutral-tint text-ink">
+        <span className="flex size-16 items-center justify-center rounded-[18px] bg-brand-tint text-brand">
           <IconBuilding size={30} />
         </span>
-        <span className="font-display text-lg font-semibold">{membership.orgName}</span>
+        <span className="text-lg font-extrabold">{membership.orgName}</span>
         {organization && <span className="text-[13px] text-soft">{ORGANIZATION_TYPE_LABEL[organization.type]}</span>}
         <span
           className={cn(
-            'mt-0.5 rounded-full px-2.5 py-1 text-xs font-semibold',
+            'mt-0.5 rounded-full px-3 py-1 text-xs font-bold',
             active ? 'bg-green-tint text-green' : 'bg-warning-tint text-warning',
           )}
         >
@@ -105,7 +105,7 @@ export default function Organization() {
         <Note tone="warn">The organization admin has not reviewed your request yet. Until then your requests need a document.</Note>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+      <div className="tile overflow-hidden rounded-3xl">
         <Row label="Your role" value={membership.position} />
         <Row
           label="Member since"
@@ -121,11 +121,11 @@ export default function Organization() {
 
       {isOrgAdmin && (
         <section>
-          <h2 className="mb-3 text-[15px] font-semibold">Join requests ({joinRequests.length})</h2>
+          <h2 className="mb-3.5 text-lg font-bold text-brand nav:text-xl">Join requests ({joinRequests.length})</h2>
           {joinRequests.length === 0 ? (
-            <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface px-4 py-10 text-center">
-              <p className="text-sm font-semibold">No join requests</p>
-              <p className="text-xs text-soft">When someone asks to join your organization, you review it here.</p>
+            <div className="tile flex flex-col items-center gap-1.5 rounded-3xl px-4 py-9 text-center">
+              <p className="text-[15px] font-bold">No join requests</p>
+              <p className="text-[13px] text-soft">When someone asks to join your organization, you review it here.</p>
             </div>
           ) : (
             <div className="flex flex-col gap-2.5">
@@ -139,14 +139,14 @@ export default function Organization() {
 
       {active && (
         <section>
-          <h2 className="mb-3 text-[15px] font-semibold">Members ({members.length})</h2>
+          <h2 className="mb-3.5 text-lg font-bold text-brand nav:text-xl">Members ({members.length})</h2>
           {isOrgAdmin && (
             <p className="-mt-1 mb-3 text-xs text-soft">
               Admins review join requests and manage members. To hand the organization over, make someone else an
               admin, then step down or leave.
             </p>
           )}
-          <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+          <div className="tile overflow-hidden rounded-3xl">
             {members.map((member, index) => (
               <MemberRow
                 key={member.id}
@@ -162,8 +162,8 @@ export default function Organization() {
       )}
 
       {confirmingLeave ? (
-        <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4">
-          <p className="text-sm font-semibold">
+        <div className="tile flex flex-col gap-3 rounded-3xl p-5">
+          <p className="text-[15px] font-bold">
             {active ? `Leave ${membership.orgName}?` : `Withdraw from ${membership.orgName}?`}
           </p>
           <p className="text-xs text-soft">
@@ -177,7 +177,7 @@ export default function Organization() {
             <button
               type="button"
               onClick={() => setConfirmingLeave(false)}
-              className="flex-1 rounded-2xl border border-line py-3 text-sm font-semibold"
+              className="h-12 flex-1 rounded-full bg-neutral-tint text-sm font-bold"
             >
               Keep it
             </button>
@@ -185,7 +185,7 @@ export default function Organization() {
               type="button"
               onClick={leave}
               disabled={leaving}
-              className="flex-1 rounded-2xl bg-brand py-3 text-sm font-semibold text-white disabled:opacity-60"
+              className="h-12 flex-1 rounded-full bg-brand text-sm font-extrabold text-white disabled:opacity-60"
             >
               {leaving ? 'Working…' : leaveLabel}
             </button>
@@ -195,7 +195,7 @@ export default function Organization() {
         <button
           type="button"
           onClick={() => setConfirmingLeave(true)}
-          className="text-center text-[13px] font-semibold text-brand"
+          className="text-center text-sm font-bold text-brand"
         >
           {leaveLabel}
         </button>
@@ -250,24 +250,24 @@ function MemberRow({
   }
 
   return (
-    <div className={cn('flex flex-col gap-3 px-4 py-3', !last && 'border-b border-line')}>
+    <div className={cn('flex flex-col gap-3 px-4 py-3.5', !last && 'border-b border-line')}>
       <div className="flex items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-tint font-display text-sm font-bold text-brand">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-tint text-sm font-extrabold text-brand">
           {member.name.charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold">
+          <div className="text-[15px] font-bold">
             {member.name}
-            {member.isMe && <span className="font-normal text-soft"> (you)</span>}
+            {member.isMe && <span className="font-medium text-soft"> (you)</span>}
           </div>
-          <div className="mt-0.5 text-xs text-soft">{member.title ?? 'Staff'}</div>
+          <div className="mt-0.5 text-[13px] text-soft">{member.title ?? 'Staff'}</div>
         </div>
-        {isAdmin && <span className="rounded-lg bg-neutral-tint px-2 py-1 text-[11px] font-semibold text-ink">Admin</span>}
+        {isAdmin && <span className="rounded-lg bg-neutral-tint px-2 py-1 text-[11px] font-bold text-ink">Admin</span>}
         {action && !confirming && (
           <button
             type="button"
             onClick={() => setConfirming(true)}
-            className="shrink-0 rounded-[10px] border border-line px-2.5 py-1.5 text-xs font-semibold text-brand"
+            className="h-9 shrink-0 rounded-full bg-neutral-tint px-4 text-xs font-bold text-brand"
           >
             {action.label}
           </button>
@@ -275,8 +275,8 @@ function MemberRow({
       </div>
       {error && <Note tone="bad">{error}</Note>}
       {action && confirming && (
-        <div className="flex flex-col gap-2.5 rounded-xl bg-neutral-tint p-3">
-          <p className="text-sm font-semibold">{action.question}</p>
+        <div className="flex flex-col gap-2.5 rounded-2xl bg-neutral-tint p-4">
+          <p className="text-sm font-bold">{action.question}</p>
           <p className="text-xs text-soft">{action.detail}</p>
           <div className="flex gap-2.5">
             <button
@@ -285,7 +285,7 @@ function MemberRow({
                 setConfirming(false)
                 setError(null)
               }}
-              className="flex-1 rounded-2xl border border-line bg-surface py-2.5 text-sm font-semibold"
+              className="h-11 flex-1 rounded-full glass text-sm font-bold"
             >
               Keep it
             </button>
@@ -293,7 +293,7 @@ function MemberRow({
               type="button"
               onClick={confirm}
               disabled={busy}
-              className="flex-1 rounded-2xl bg-brand py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+              className="h-11 flex-1 rounded-full bg-brand text-sm font-extrabold text-white disabled:opacity-60"
             >
               {busy ? 'Working…' : action.label}
             </button>
@@ -322,24 +322,24 @@ function JoinRequestCard({ request }: { request: ApiJoinRequest }) {
   }
 
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-3.5">
+    <article className="tile flex flex-col gap-3 rounded-3xl p-4">
       <div className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neutral-tint text-ink">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-tint text-brand">
           <IconUser size={20} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold">{request.name}</div>
-          <div className="mt-0.5 text-xs text-soft">
+          <div className="text-[15px] font-bold">{request.name}</div>
+          <div className="mt-0.5 text-[13px] text-soft">
             {request.title}
             {request.staffId ? `, staff ID ${request.staffId}` : ''}
           </div>
           {request.phone && (
-            <a href={`tel:${request.phone}`} className="mt-0.5 block text-xs font-medium text-brand">
+            <a href={`tel:${request.phone}`} className="mt-0.5 block text-[13px] font-bold text-brand">
               {request.phone}
             </a>
           )}
         </div>
-        <span className="rounded-lg bg-warning-tint px-2 py-1 text-[11px] font-semibold text-warning">Pending</span>
+        <span className="rounded-lg bg-warning-tint px-2 py-1 text-[11px] font-bold text-warning">Pending</span>
       </div>
       {error && <Note tone="bad">{error}</Note>}
       <div className="flex gap-2.5">
@@ -347,7 +347,7 @@ function JoinRequestCard({ request }: { request: ApiJoinRequest }) {
           type="button"
           disabled={busy}
           onClick={() => run(decline)}
-          className="flex-1 rounded-2xl border border-line py-3 text-sm font-semibold disabled:opacity-60"
+          className="h-12 flex-1 rounded-full bg-neutral-tint text-sm font-bold disabled:opacity-60"
         >
           Decline
         </button>
@@ -355,7 +355,7 @@ function JoinRequestCard({ request }: { request: ApiJoinRequest }) {
           type="button"
           disabled={busy}
           onClick={() => run(approve)}
-          className="flex-1 rounded-2xl bg-brand py-3 text-sm font-semibold text-white disabled:opacity-60"
+          className="h-12 flex-1 rounded-full bg-brand text-sm font-extrabold text-white disabled:opacity-60"
         >
           Approve
         </button>
@@ -368,7 +368,7 @@ function Row({ label, value, last }: { label: string; value: string; last?: bool
   return (
     <div className={cn('flex items-center justify-between gap-4 px-4 py-3.5', !last && 'border-b border-line')}>
       <span className="shrink-0 text-[13px] text-soft">{label}</span>
-      <span className="text-right text-sm font-semibold">{value}</span>
+      <span className="text-right text-[15px] font-bold">{value}</span>
     </div>
   )
 }

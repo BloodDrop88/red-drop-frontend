@@ -12,7 +12,7 @@ export function TextField({ id, label, errors, className, ...props }: Props) {
   const errorId = `${id}-error`
   return (
     <div>
-      <label htmlFor={id} className="text-[13px] font-semibold">
+      <label htmlFor={id} className="text-[13px] font-bold text-label">
         {label}
       </label>
       <input
@@ -20,8 +20,9 @@ export function TextField({ id, label, errors, className, ...props }: Props) {
         aria-invalid={errors ? true : undefined}
         aria-describedby={errors ? errorId : undefined}
         className={cn(
-          'mt-2 w-full rounded-[14px] border bg-surface p-3.5 text-sm text-ink placeholder:text-muted',
-          errors ? 'border-brand' : 'border-line',
+          'mt-2 h-[52px] w-full rounded-2xl border bg-background px-4 text-[15px] text-ink placeholder:text-muted',
+          'transition focus:border-brand focus:bg-surface focus:ring-4 focus:ring-brand/12 focus:outline-none',
+          errors ? 'border-brand' : 'border-transparent',
           className,
         )}
         {...props}

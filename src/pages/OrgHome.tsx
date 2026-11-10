@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from '../lib/links'
 import { BloodTypeAvatar } from '../components/ui/BloodTypeAvatar'
-import { IconBuilding, IconClipboard, IconDrop, IconUsers } from '../components/icons'
+import { IconBuilding, IconClipboard, IconDrop } from '../components/icons'
+import { Shortcut } from '../components/ui/Shortcut'
+import { StatCard } from '../components/ui/StatCard'
 import { Note } from '../components/ui/Note'
-import { timeAgo } from '../lib/format'
+import { cn, timeAgo } from '../lib/format'
 import { useAuthStore } from '../stores/authStore'
 import { isOpen, useRequestStore } from '../stores/requestStore'
 import { useOrganizationStore } from '../stores/organizationStore'
@@ -68,221 +70,215 @@ export default function OrgHome() {
     )
   }
 
+  const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+  const hour = new Date().getHours()
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-7 pb-10 nav:max-w-none nav:px-8 nav:grid nav:grid-cols-[1.6fr_1fr] nav:items-start nav:gap-7 nav:pt-8 nav:pb-12">
-      <div className="flex flex-col gap-6 nav:gap-5">
-        <div>
-          <h1 className="font-display text-[22px] font-semibold nav:text-2xl">Hi, {user.name.split(' ')[0]}</h1>
-          <p className="mt-1 text-[13px] text-soft">
-            {membership.position} at {membership.orgName}
-          </p>
-        </div>
+    <main className="rd-stagger mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-5 pb-6 nav:max-w-none nav:gap-7 nav:rounded-[32px] nav:p-8 nav:glass">
+      <header className="flex flex-col gap-1.5 nav:pr-14">
+        <span className="hidden text-[13px] font-semibold text-soft nav:block">{today}</span>
+        <h1 className="text-[22px] font-extrabold tracking-tight nav:text-3xl">
+          {greeting}, {user.name.split(' ')[0]}
+        </h1>
+        <p className="text-[13px] text-soft">
+          {membership.position} at {membership.orgName}
+        </p>
+      </header>
 
-        <div className="flex gap-2.5">
-          <Metric value={ownRequests.length} label="Open requests" />
-          <Metric value={awaiting.length} label="Donors on the way" />
-          <Metric value={waitingWalkIns.length} label="Walk-ins waiting" />
-        </div>
-
-        {joinRequests.length > 0 && (
-          <Link
+      <section className={cn('grid grid-cols-2 gap-3', isOrgAdmin ? 'nav:grid-cols-4' : 'nav:grid-cols-3')}>
+        <StatCard
+          tone="brand"
+          label="Open requests"
+          value={ownRequests.length}
+          note="Posted by your organization"
+          className={isOrgAdmin ? undefined : 'col-span-2 nav:col-span-1'}
+        />
+        <StatCard label="Donors on the way" value={awaiting.length} note="Waiting for you to confirm" />
+        <StatCard label="Walk-ins waiting" value={waitingWalkIns.length} note="At the desk now" />
+        {isOrgAdmin && (
+          <StatCard
             to="/profile/organization"
-            className="flex items-center gap-2.5 rounded-2xl bg-warning-tint px-3.5 py-3 text-[13px] text-warning"
-          >
-            <IconUsers size={16} className="shrink-0" />
-            <span>
-              {joinRequests.length} staff join request{joinRequests.length > 1 ? 's are' : ' is'} waiting for you.
-            </span>
-          </Link>
+            label="Staff join requests"
+            value={joinRequests.length}
+            note={joinRequests.length ? 'Waiting for you to review' : 'Nothing waiting'}
+            action={joinRequests.length ? 'Review now' : undefined}
+          />
         )}
+      </section>
 
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-[15px] font-semibold">Walk-ins at the desk</h2>
-            <Link to="/donations" className="text-[13px] font-semibold text-brand">
-              See history
-            </Link>
-          </div>
-          {walkInError && (
-            <div className="mb-2.5">
-              <Note tone="bad">{walkInError}</Note>
-            </div>
-          )}
-          {waitingWalkIns.length === 0 ? (
-            <Empty
-              title="No walk-ins right now"
-              body="When a donor taps I am here, the bot messages approved staff and the donor shows up here."
-            />
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              {waitingWalkIns.map((w) => (
-                <article key={w.id} className="rounded-2xl border border-line bg-surface p-3.5">
-                  <div className="flex items-center gap-3">
-                    {w.donor.bloodType && <BloodTypeAvatar bloodType={w.donor.bloodType} />}
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold">{w.donor.name}</div>
-                      <div className="mt-0.5 text-xs text-soft">
-                        Walk-in donor at the desk, {timeAgo(w.arrivedAt ?? w.goingAt)}
-                      </div>
-                    </div>
-                    <span className="rounded-lg bg-warning-tint px-2 py-1 text-[11px] font-semibold text-warning">
-                      Waiting
-                    </span>
-                  </div>
-                  <p className="mt-2.5 text-xs text-soft">The bot sent this to all approved staff. The first tap decides.</p>
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    <WalkInButton label="Donated" primary onClick={() => decideWalkIn(w.id, 'donated')} />
-                    <WalkInButton label="Not eligible today" onClick={() => decideWalkIn(w.id, 'ineligible')} />
-                    <WalkInButton label="Did not come" onClick={() => decideWalkIn(w.id, 'noshow')} />
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section>
-          <h2 className="mb-3 text-[15px] font-semibold">Confirm donations</h2>
-          {awaiting.length === 0 ? (
-            <Empty
-              title="Nothing to confirm"
-              body="Donors who respond to your requests show up here once they are on the way."
-            />
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              {awaiting.map((r) => {
-                const request = ownRequests.find((req) => req.id === r.requestId)!
-                return (
-                  <article key={r.id} className="rounded-2xl border border-line bg-surface p-3.5">
+      <div className="flex flex-col gap-7 nav:grid nav:grid-cols-[1.6fr_1fr] nav:items-start nav:gap-8">
+        <div className="flex flex-col gap-7">
+          <Section title="Walk-ins at the desk" action={{ to: '/donations', label: 'See history' }}>
+            {walkInError && <Note tone="bad">{walkInError}</Note>}
+            {waitingWalkIns.length === 0 ? (
+              <Empty
+                title="No walk-ins right now"
+                body="When a donor taps I am here, the bot messages approved staff and the donor shows up here."
+              />
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                {waitingWalkIns.map((w) => (
+                  <article key={w.id} className="tile flex flex-col gap-3 rounded-3xl p-4">
                     <div className="flex items-center gap-3">
-                      <BloodTypeAvatar bloodType={r.bloodType} />
+                      {w.donor.bloodType && <BloodTypeAvatar bloodType={w.donor.bloodType} />}
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold">{r.donorName}</div>
-                        <div className="mt-0.5 text-xs text-soft">
-                          Donating for {request.hospital}, {request.units} unit{request.units > 1 ? 's' : ''} needed
+                        <div className="text-[15px] font-bold">{w.donor.name}</div>
+                        <div className="mt-0.5 text-[13px] text-soft">
+                          Walk-in donor at the desk, {timeAgo(w.arrivedAt ?? w.goingAt)}
                         </div>
                       </div>
-                      <span className="rounded-lg bg-warning-tint px-2 py-1 text-[11px] font-semibold text-warning">
-                        On the way
-                      </span>
+                      <Tag>Waiting</Tag>
                     </div>
-                    <p className="mt-2.5 text-xs text-soft">
-                      {notYetIds.includes(r.id)
-                        ? 'OK. The request stays open, and we will ask again later.'
-                        : `Did you receive the blood from ${r.donorName.split(' ')[0]}?`}
-                    </p>
-                    <div className="mt-2.5 flex gap-2">
-                      <WalkInButton
-                        label="Yes, received"
-                        primary
-                        onClick={() => confirm(r.id, r.requestId).catch(() => {})}
-                      />
-                      <WalkInButton
-                        label="Not yet"
-                        onClick={() =>
-                          notYet(r.id, r.requestId)
-                            .then(() => setNotYetIds((ids) => [...ids, r.id]))
-                            .catch(() => {})
-                        }
-                      />
+                    <p className="text-[13px] text-soft">The bot sent this to all approved staff. The first tap decides.</p>
+                    <div className="flex flex-wrap gap-2">
+                      <ActionButton label="Donated" primary onClick={() => decideWalkIn(w.id, 'donated')} />
+                      <ActionButton label="Not eligible today" onClick={() => decideWalkIn(w.id, 'ineligible')} />
+                      <ActionButton label="Did not come" onClick={() => decideWalkIn(w.id, 'noshow')} />
                     </div>
                   </article>
-                )
-              })}
-            </div>
-          )}
-        </section>
-      </div>
+                ))}
+              </div>
+            )}
+          </Section>
 
-      <div className="flex flex-col gap-6 nav:gap-5">
-        <section>
-          <h2 className="mb-3 text-[15px] font-semibold">Quick actions</h2>
-          <div className="flex gap-3">
-            <QuickAction to="/requests/new" icon={IconDrop}>New request</QuickAction>
-            <QuickAction to="/profile/organization" icon={IconBuilding}>Organization</QuickAction>
-            <QuickAction to="/profile" icon={IconClipboard}>Profile</QuickAction>
-          </div>
-        </section>
+          <Section title="Confirm donations">
+            {awaiting.length === 0 ? (
+              <Empty
+                title="Nothing to confirm"
+                body="Donors who respond to your requests show up here once they are on the way."
+              />
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                {awaiting.map((r) => {
+                  const request = ownRequests.find((req) => req.id === r.requestId)!
+                  return (
+                    <article key={r.id} className="tile flex flex-col gap-3 rounded-3xl p-4">
+                      <div className="flex items-center gap-3">
+                        <BloodTypeAvatar bloodType={r.bloodType} />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[15px] font-bold">{r.donorName}</div>
+                          <div className="mt-0.5 text-[13px] text-soft">
+                            Donating for {request.hospital}, {request.units} unit{request.units > 1 ? 's' : ''} needed
+                          </div>
+                        </div>
+                        <Tag>On the way</Tag>
+                      </div>
+                      <p className="text-[13px] text-soft">
+                        {notYetIds.includes(r.id)
+                          ? 'OK. The request stays open, and we will ask again later.'
+                          : `Did you receive the blood from ${r.donorName.split(' ')[0]}?`}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <ActionButton
+                          label="Yes, received"
+                          primary
+                          onClick={() => confirm(r.id, r.requestId).catch(() => {})}
+                        />
+                        <ActionButton
+                          label="Not yet"
+                          onClick={() =>
+                            notYet(r.id, r.requestId)
+                              .then(() => setNotYetIds((ids) => [...ids, r.id]))
+                              .catch(() => {})
+                          }
+                        />
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            )}
+          </Section>
+        </div>
 
-        <section className="nav:rounded-2xl nav:border nav:border-line nav:bg-surface nav:p-[18px]">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-[15px] font-semibold">Your requests</h2>
-            <Link to="/activity" className="text-[13px] font-semibold text-brand">
-              See all
-            </Link>
-          </div>
-          {ownRequests.length === 0 ? (
-            <p className="text-xs text-soft">No open requests. Verified staff requests go straight to donors.</p>
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              {ownRequests.slice(0, 3).map((r) => (
-                <Link
-                  key={r.id}
-                  to={`/requests/${r.id}`}
-                  className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2.5 nav:bg-background"
-                >
-                  <BloodTypeAvatar bloodType={r.bloodType} tone={r.urgency === 'normal' ? 'neutral' : 'brand'} />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold">{r.hospital}</div>
-                    <div className="mt-0.5 text-xs text-soft">{timeAgo(r.createdAt)}</div>
-                  </div>
-                </Link>
-              ))}
+        <div className="flex flex-col gap-7">
+          <Section title="Quick actions">
+            <div className="grid grid-cols-3 gap-2.5">
+              <Shortcut to="/requests/new" icon={IconDrop}>
+                New request
+              </Shortcut>
+              <Shortcut to="/profile/organization" icon={IconBuilding}>
+                Organization
+              </Shortcut>
+              <Shortcut to="/profile" icon={IconClipboard}>
+                Profile
+              </Shortcut>
             </div>
-          )}
-        </section>
+          </Section>
+
+          <Section title="Your requests" action={{ to: '/requests', label: 'See all' }}>
+            {ownRequests.length === 0 ? (
+              <Empty title="No open requests" body="Verified staff requests go straight to donors." />
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                {ownRequests.slice(0, 3).map((r) => (
+                  <Link key={r.id} to={`/requests/${r.id}`} className="tile flex items-center gap-3 rounded-3xl px-4 py-3">
+                    <BloodTypeAvatar bloodType={r.bloodType} tone={r.urgency === 'normal' ? 'neutral' : 'brand'} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[15px] font-bold">{r.hospital}</div>
+                      <div className="mt-0.5 text-[13px] text-soft">{timeAgo(r.createdAt)}</div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </Section>
+        </div>
       </div>
     </main>
   )
 }
 
-function Metric({ value, label }: { value: number; label: string }) {
+// A titled block, in the same style as the donor and admin screens.
+function Section({
+  title,
+  action,
+  children,
+}: {
+  title: string
+  action?: { to: string; label: string }
+  children: ReactNode
+}) {
   return (
-    <div className="flex-1 rounded-2xl border border-line bg-surface px-2 py-3.5 text-center">
-      <div className="font-display text-xl font-bold">{value}</div>
-      <div className="mt-0.5 text-[11px] text-soft">{label}</div>
-    </div>
+    <section className="flex flex-col gap-3.5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold text-brand nav:text-xl">{title}</h2>
+        {action && (
+          <Link to={action.to} className="text-sm font-bold text-brand">
+            {action.label}
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
   )
+}
+
+function Tag({ children }: { children: ReactNode }) {
+  return <span className="shrink-0 rounded-lg bg-warning-tint px-2 py-1 text-[11px] font-bold text-warning">{children}</span>
 }
 
 function Empty({ title, body }: { title: string; body: string }) {
   return (
-    <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface px-4 py-10 text-center">
-      <p className="text-sm font-semibold">{title}</p>
-      <p className="text-xs text-soft">{body}</p>
+    <div className="tile flex flex-col items-center gap-1.5 rounded-3xl px-4 py-9 text-center">
+      <p className="text-[15px] font-bold">{title}</p>
+      <p className="text-[13px] text-soft">{body}</p>
     </div>
   )
 }
 
-function WalkInButton({ label, primary, onClick }: { label: string; primary?: boolean; onClick: () => void }) {
+function ActionButton({ label, primary, onClick }: { label: string; primary?: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={
-        primary
-          ? 'min-h-10 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white'
-          : 'min-h-10 rounded-lg border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink'
-      }
+      className={cn(
+        'h-11 rounded-full px-5 text-[13px] font-bold transition active:scale-[0.97]',
+        primary ? 'bg-brand font-extrabold text-white shadow-[0_8px_18px_rgb(184_50_63/0.25)]' : 'bg-neutral-tint text-ink',
+      )}
     >
       {label}
     </button>
-  )
-}
-
-function QuickAction({
-  to,
-  icon: Icon,
-  children,
-}: {
-  to: string
-  icon: typeof IconDrop
-  children: string
-}) {
-  return (
-    <Link to={to} className="flex flex-1 flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-4 text-ink">
-      <Icon size={20} className="text-brand" />
-      <span className="text-center text-[11px] font-medium">{children}</span>
-    </Link>
   )
 }

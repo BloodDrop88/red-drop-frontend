@@ -15,12 +15,12 @@ interface Props {
 export function DocumentPicker({ file, onChange, onError, hint }: Props) {
   if (file) {
     return (
-      <div className="mt-2.5 flex items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-neutral-tint">
+      <div className="mt-2.5 flex items-center gap-2.5 rounded-2xl bg-background px-3.5 py-3">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface/60">
           <IconUpload size={16} />
         </span>
         <span className="flex-1 truncate text-sm font-medium">{file.name}</span>
-        <button type="button" className="text-[13px] font-semibold text-brand" onClick={() => onChange(null)}>
+        <button type="button" className="text-[13px] font-bold text-brand" onClick={() => onChange(null)}>
           Remove
         </button>
       </div>
@@ -28,7 +28,7 @@ export function DocumentPicker({ file, onChange, onError, hint }: Props) {
   }
 
   return (
-    <label className="mt-2.5 flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-[1.5px] border-dashed border-line bg-surface px-4 py-5 text-soft">
+    <label className="mt-2.5 flex cursor-pointer flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-line bg-background px-4 py-6 text-soft transition hover:border-brand">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-tint text-ink">
         <IconUpload size={18} />
       </span>

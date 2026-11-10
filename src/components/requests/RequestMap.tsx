@@ -1,9 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useDonorStore } from '../../stores/donorStore'
 import type { BloodRequest } from '../../types'
+import { formatDistance, timeAgo } from '../../lib/format'
+import { IconClose } from '../icons'
+import { UrgencyBadge } from '../ui/UrgencyBadge'
 
 // Phnom Penh, for when there is nothing to fit the map around.
 const DEFAULT_CENTER: L.LatLngTuple = [11.5564, 104.9282]
@@ -11,18 +14,20 @@ const DEFAULT_ZOOM = 12
 // Requests at one hospital share coordinates, so each extra pin sits this far to the side.
 const SAME_PLACE_OFFSET_PX = 22
 
+// The design's pin colors: red critical, amber urgent, grey normal.
 const PIN_COLOR: Record<BloodRequest['urgency'], string> = {
-  critical: 'bg-brand-dark',
-  urgent: 'bg-brand',
-  normal: 'bg-muted',
+  critical: 'bg-brand',
+  urgent: 'bg-[#c77a12]',
+  normal: 'bg-[#6b6463]',
 }
 
-function pinIcon(request: BloodRequest, offset: number) {
+function pinIcon(request: BloodRequest, offset: number, selected: boolean) {
+  const size = selected ? 52 : 44
   return L.divIcon({
     className: '',
-    html: `<span class="flex size-[34px] items-center justify-center rounded-[50%_50%_50%_0] shadow-md ${PIN_COLOR[request.urgency]}" style="transform:rotate(-45deg)"><span class="font-display text-[11px] font-bold text-white" style="transform:rotate(45deg)">${request.bloodType}</span></span>`,
-    iconSize: [34, 34],
-    iconAnchor: [17 - offset, 40],
+    html: `<span class="flex flex-col items-center" style="transform:translateX(${-offset}px)"><span class="flex items-center justify-center rounded-full border-[3px] border-white text-[13px] font-extrabold text-white shadow-[0_6px_14px_rgba(31,27,27,0.25)] ${PIN_COLOR[request.urgency]}" style="width:${size}px;height:${size}px">${request.bloodType}</span><span class="-mt-[3px] h-0 w-0 border-x-[7px] border-t-[10px] border-x-transparent ${selected ? 'border-t-brand' : 'border-t-white'}"></span></span>`,
+    iconSize: [size, size + 8],
+    iconAnchor: [size / 2, size + 8],
   })
 }
 
@@ -36,6 +41,7 @@ const YOU_ARE_HERE = L.divIcon({
 // Leaflet with OpenStreetMap tiles (frontend-guide.md). Tapping a pin opens the request.
 export function RequestMap({ requests }: { requests: BloodRequest[] }) {
   const navigate = useNavigate()
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const donor = useDonorStore((s) => s.profile)
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
@@ -77,11 +83,11 @@ export function RequestMap({ requests }: { requests: BloodRequest[] }) {
       placed.set(key, already + 1)
       points.push(point)
       L.marker(point, {
-        icon: pinIcon(request, already * SAME_PLACE_OFFSET_PX),
+        icon: pinIcon(request, already * SAME_PLACE_OFFSET_PX, request.id === selectedId),
         title: `${request.hospital}, ${request.bloodType}, ${request.urgency}`,
         alt: `${request.hospital}, ${request.bloodType}, ${request.urgency}`,
       })
-        .on('click', () => navigate(`/requests/${request.id}`))
+        .on('click', () => setSelectedId(request.id))
         .addTo(pins.current)
     }
 
@@ -92,10 +98,55 @@ export function RequestMap({ requests }: { requests: BloodRequest[] }) {
       points.push([homeLat, homeLng])
     }
 
+    // Keep the view where the person left it while they tap between pins.
+    if (selectedId) return
     if (points.length > 1) map.current.fitBounds(points, { padding: [40, 40], maxZoom: 14 })
     else if (points.length === 1) map.current.setView(points[0], 14)
-  }, [requests, homeLat, homeLng, navigate])
+  }, [requests, homeLat, homeLng, selectedId])
+
+  const selected = requests.find((r) => r.id === selectedId)
+  const distance = selected ? formatDistance(selected.distanceKm) : null
 
   // `isolate` keeps Leaflet's high z-indexes under the page's header and drawer.
-  return <div ref={container} className="isolate h-[340px] overflow-hidden rounded-2xl border border-line bg-[#EFEAE4] nav:h-[calc(100dvh-200px)] nav:max-h-[720px] nav:min-h-[480px]" />
+  return (
+    <div className="relative isolate">
+      <div ref={container} className="h-[340px] overflow-hidden rounded-[28px] bg-map nav:h-[calc(100dvh-260px)] nav:max-h-[720px] nav:min-h-[480px]" />
+      {selected && (
+        <div className="absolute inset-x-3 bottom-3 z-[1000] flex flex-col gap-3 rounded-[26px] glass p-[18px]  nav:inset-x-auto nav:right-4 nav:bottom-4 nav:w-[340px]">
+          <div className="flex items-center gap-3">
+            <span className="flex size-[54px] flex-none items-center justify-center rounded-[18px] bg-brand text-[19px] font-extrabold text-white">
+              {selected.bloodType}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-base font-bold">{selected.hospital}</div>
+              <div className="text-[13px] text-soft">
+                {[distance ? `${distance} away` : null, `posted ${timeAgo(selected.createdAt)}`].filter(Boolean).join(' · ')}
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setSelectedId(null)}
+              className="flex size-8 flex-none items-center justify-center rounded-full bg-neutral-tint text-soft"
+            >
+              <IconClose size={14} />
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold tracking-wide uppercase">
+            <UrgencyBadge urgency={selected.urgency} />
+            <span className="text-[13px] font-semibold tracking-normal text-soft normal-case">
+              {selected.units} unit{selected.units === 1 ? '' : 's'} needed
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate(`/requests/${selected.id}`)}
+            className="h-12 rounded-full bg-brand text-[15px] font-extrabold text-white shadow-[0_10px_24px_rgb(184_50_63/0.28)]"
+          >
+            View request
+          </button>
+        </div>
+      )}
+    </div>
+  )
 }

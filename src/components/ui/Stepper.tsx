@@ -14,11 +14,11 @@ export function Stepper({ value, onChange, min = 1, max = 20, label }: Props) {
         aria-label={`Fewer ${label}`}
         disabled={value <= min}
         onClick={() => onChange(Math.max(min, value - 1))}
-        className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-lg leading-none text-ink disabled:opacity-40"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-xl leading-none text-ink transition active:scale-95 disabled:opacity-40"
       >
         &minus;
       </button>
-      <output aria-live="polite" className="min-w-3.5 text-center font-display text-base font-bold">
+      <output aria-live="polite" className="min-w-5 text-center text-lg font-extrabold">
         {value}
       </output>
       <button
@@ -26,7 +26,7 @@ export function Stepper({ value, onChange, min = 1, max = 20, label }: Props) {
         aria-label={`More ${label}`}
         disabled={value >= max}
         onClick={() => onChange(Math.min(max, value + 1))}
-        className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-lg leading-none text-ink disabled:opacity-40"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-xl leading-none text-ink transition active:scale-95 disabled:opacity-40"
       >
         +
       </button>

@@ -29,15 +29,15 @@ export default function AdminOrganizations() {
   const verified = organizations.filter((o) => o.status === 'verified')
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-7 pb-10 nav:max-w-none nav:px-8 nav:pt-8 nav:pb-12">
-      <h1 className="font-display text-[22px] font-semibold nav:text-2xl">Organizations</h1>
+    <main className="rd-stagger mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-5 pt-7 pb-10 nav:max-w-none nav:px-8 nav:pt-8 nav:pb-12">
+      <h1 className="text-[22px] font-extrabold nav:text-2xl">Organizations</h1>
 
       {error && <Note tone="bad">{error}</Note>}
 
       <section>
         <h2 className="mb-3 text-[15px] font-semibold">To verify ({pending.length})</h2>
         {pending.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface py-12 text-center">
+          <div className="flex flex-col items-center gap-2 rounded-3xl glass py-12 text-center">
             <p className="text-sm font-semibold">Nothing to verify</p>
             <p className="text-xs text-soft">New organization registrations show up here.</p>
           </div>
@@ -52,7 +52,7 @@ export default function AdminOrganizations() {
 
       <section>
         <h2 className="mb-3 text-[15px] font-semibold">Verified organizations ({verified.length})</h2>
-        <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+        <div className="overflow-hidden rounded-3xl glass">
           {verified.map((organization, index) => (
             <div
               key={organization.id}
@@ -76,6 +76,13 @@ export default function AdminOrganizations() {
   )
 }
 
+// What an admin confirms against the licence before verifying an organization.
+const ORG_CHECKS = [
+  { id: 'licence', label: 'Licence is valid and in the organization’s name' },
+  { id: 'address', label: 'Address matches a real facility' },
+  { id: 'contact', label: 'Called the contact person and they confirmed' },
+]
+
 function RegistrationCard({ organization }: { organization: ApiAdminOrganization }) {
   const verify = useOrganizationStore((s) => s.verify)
   const decline = useOrganizationStore((s) => s.decline)
@@ -83,6 +90,8 @@ function RegistrationCard({ organization }: { organization: ApiAdminOrganization
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [checked, setChecked] = useState<string[]>([])
+  const ready = checked.length === ORG_CHECKS.length
 
   async function run(action: () => Promise<void>) {
     setBusy(true)
@@ -111,7 +120,7 @@ function RegistrationCard({ organization }: { organization: ApiAdminOrganization
   }
 
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-3.5">
+    <article className="flex flex-col gap-3 rounded-3xl glass p-3.5">
       <div className="flex items-center gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neutral-tint text-ink">
           <IconBuilding size={20} />
@@ -152,14 +161,14 @@ function RegistrationCard({ organization }: { organization: ApiAdminOrganization
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. The document is not readable."
-              className="h-16 resize-none rounded-2xl border border-line bg-surface p-3.5 text-sm"
+              className="h-20 resize-none rounded-2xl border border-transparent bg-background p-4 text-sm transition focus:border-brand focus:bg-surface focus:outline-none"
             />
           </label>
           <div className="flex gap-2.5">
             <button
               type="button"
               onClick={() => setDeclining(false)}
-              className="flex-1 rounded-2xl border border-line py-3 text-sm font-semibold"
+              className="flex-1 rounded-full bg-neutral-tint py-3 text-sm font-semibold"
             >
               Back
             </button>
@@ -167,31 +176,53 @@ function RegistrationCard({ organization }: { organization: ApiAdminOrganization
               type="button"
               disabled={busy || !reason.trim()}
               onClick={() => run(() => decline(organization.id, reason.trim()))}
-              className="flex-1 rounded-2xl bg-brand py-3 text-sm font-semibold text-white disabled:opacity-60"
+              className="flex-1 rounded-full bg-brand py-3 text-sm font-semibold text-white disabled:opacity-60"
             >
               Send decline
             </button>
           </div>
         </div>
       ) : (
+        <>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-[13px] font-bold">Check before verifying</legend>
+          {ORG_CHECKS.map((c) => {
+            const on = checked.includes(c.id)
+            return (
+              <label
+                key={c.id}
+                className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[13px] font-semibold transition ${on ? 'bg-green-tint' : 'bg-background'}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={() => setChecked((ids) => (on ? ids.filter((id) => id !== c.id) : [...ids, c.id]))}
+                  className="size-[18px] accent-[#1e7a46]"
+                />
+                {c.label}
+              </label>
+            )
+          })}
+        </fieldset>
         <div className="flex gap-2.5">
           <button
             type="button"
             disabled={busy}
             onClick={() => setDeclining(true)}
-            className="flex-1 rounded-2xl border border-line py-3 text-sm font-semibold disabled:opacity-60"
+            className="flex-1 rounded-full bg-neutral-tint py-3 text-sm font-semibold disabled:opacity-60"
           >
             Decline
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !ready}
             onClick={() => run(() => verify(organization.id))}
-            className="flex-1 rounded-2xl bg-brand py-3 text-sm font-semibold text-white disabled:opacity-60"
+            className="flex-1 rounded-full bg-brand py-3 text-sm font-extrabold text-white disabled:opacity-40"
           >
             Verify organization
           </button>
         </div>
+        </>
       )}
     </article>
   )

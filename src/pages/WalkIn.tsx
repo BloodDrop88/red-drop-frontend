@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link } from '../lib/links'
 import { getBloodBank, type ApiBloodBankDetail, type ApiWalkIn } from '../api/bloodBanks'
 import { IconBuilding, IconChevronLeft, IconNav } from '../components/icons'
 import { Note } from '../components/ui/Note'
@@ -74,30 +75,30 @@ export default function WalkIn() {
 
   const directions = bank && `https://www.google.com/maps/dir/?api=1&destination=${bank.lat},${bank.lng}`
   const backToBanks = (
-    <Link to="/blood-banks" className="rounded-2xl border border-line py-3.5 text-center text-sm font-semibold">
+    <Link to="/blood-banks" className="rounded-full bg-neutral-tint py-3.5 text-center text-sm font-semibold">
       Back to blood banks
     </Link>
   )
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[18px] px-5 pt-7 pb-10">
+    <main className="rd-stagger mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[18px] px-5 pt-7 pb-10">
       <div className="flex items-center gap-3.5">
         <button
           type="button"
           aria-label="Back"
           onClick={() => navigate(-1)}
-          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full glass text-ink"
         >
           <IconChevronLeft size={20} />
         </button>
-        <h1 className="font-display text-lg font-semibold">Donate at this bank</h1>
+        <h1 className="text-lg font-extrabold">Donate at this bank</h1>
       </div>
 
       {error && <Note tone="bad">{error}</Note>}
 
       {bank && (
         <>
-          <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3.5">
+          <div className="flex items-center gap-3 rounded-3xl glass p-3.5">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neutral-tint text-ink">
               <IconBuilding size={20} />
             </span>
@@ -121,7 +122,7 @@ export default function WalkIn() {
                 href={directions!}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 rounded-2xl border border-line py-3.5 text-sm font-semibold"
+                className="flex items-center justify-center gap-2 rounded-full bg-neutral-tint py-3.5 text-sm font-semibold"
               >
                 <IconNav size={16} />
                 Get directions
@@ -130,7 +131,7 @@ export default function WalkIn() {
                 type="button"
                 disabled={busy}
                 onClick={() => run(() => arrive(walkIn.id))}
-                className="rounded-2xl bg-brand py-4 font-display text-[15px] font-semibold text-white disabled:opacity-60"
+                className="rounded-full bg-brand py-4 text-[15px] font-extrabold text-white disabled:opacity-60"
               >
                 I am here
               </button>
@@ -153,7 +154,7 @@ export default function WalkIn() {
             <>
               <div className="flex flex-col items-center gap-2 text-center">
                 <img src="/logo.svg" alt="" className="h-20 w-auto" />
-                <h2 className="font-display text-xl font-semibold">Donation confirmed</h2>
+                <h2 className="text-xl font-extrabold">Donation confirmed</h2>
                 <p className="text-sm text-soft">
                   Confirmed by {walkIn.resolvedBy ?? 'staff'}. Your stats are updated
                   {donor?.lastDonation ? ` and you are paused until ${formatDate(nextEligibleDate(donor.lastDonation)!)}` : ''}.
@@ -169,7 +170,7 @@ export default function WalkIn() {
               <button
                 type="button"
                 onClick={() => setDismissedId(walkIn.id)}
-                className="rounded-2xl bg-brand py-4 font-display text-[15px] font-semibold text-white"
+                className="rounded-full bg-brand py-4 text-[15px] font-extrabold text-white"
               >
                 Start again
               </button>
@@ -187,7 +188,7 @@ export default function WalkIn() {
           {!walkIn && bank.partner && !donor && (
             <>
               <Note tone="info">Set up a donor profile to donate at a blood bank.</Note>
-              <Link to="/onboarding/donor" className="rounded-2xl bg-brand py-4 text-center font-display text-[15px] font-semibold text-white">
+              <Link to="/onboarding/donor" className="rounded-full bg-brand py-4 text-center text-[15px] font-extrabold text-white">
                 Set up donor profile
               </Link>
             </>
@@ -203,7 +204,7 @@ export default function WalkIn() {
           {!walkIn && bank.partner && donor && isEligible(donor.lastDonation) && (
             <>
               {bank.matchingRequest && (
-                <div className="flex flex-col gap-2.5 rounded-2xl border border-brand bg-surface p-4">
+                <div className="flex flex-col gap-2.5 rounded-2xl glass ring-2 ring-brand p-4">
                   <p className="text-sm font-semibold">An open request here needs your blood type</p>
                   <p className="text-xs text-soft">
                     {bank.matchingRequest.bloodType}, {bank.matchingRequest.unitsNeeded} unit
@@ -211,18 +212,18 @@ export default function WalkIn() {
                   </p>
                   <Link
                     to={`/requests/${bank.matchingRequest.id}`}
-                    className="self-start rounded-[10px] bg-brand px-4 py-2 text-[13px] font-semibold text-white"
+                    className="self-start rounded-full bg-brand px-4 py-2 text-[13px] font-semibold text-white"
                   >
                     Donate for that request
                   </Link>
                 </div>
               )}
-              <div className="rounded-2xl border border-line bg-surface p-4">
+              <div className="rounded-3xl glass p-4">
                 <h2 className="mb-3 text-sm font-semibold">How a walk-in works</h2>
                 <ol className="flex flex-col gap-3">
                   {STEPS.map((step, index) => (
                     <li key={step} className="flex items-start gap-3 text-[13px]">
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-tint font-display text-xs font-bold text-brand">
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-tint text-xs font-extrabold text-brand">
                         {index + 1}
                       </span>
                       <span className="pt-1">{step}</span>
@@ -234,7 +235,7 @@ export default function WalkIn() {
                 type="button"
                 disabled={busy}
                 onClick={() => run(() => start(bank.id))}
-                className="rounded-2xl bg-brand py-4 font-display text-[15px] font-semibold text-white disabled:opacity-60"
+                className="rounded-full bg-brand py-4 text-[15px] font-extrabold text-white disabled:opacity-60"
               >
                 I am going
               </button>

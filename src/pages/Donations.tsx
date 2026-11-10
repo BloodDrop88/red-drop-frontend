@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
+import { Link } from '../lib/links'
 import type { ApiDonation, DonationFilter } from '../api/organizations'
 import { BloodTypeAvatar } from '../components/ui/BloodTypeAvatar'
 import { FilterChips } from '../components/ui/FilterChips'
 import { Note } from '../components/ui/Note'
+import { StatCard } from '../components/ui/StatCard'
 import { cn, formatDate, formatTime } from '../lib/format'
 import { useAuthStore } from '../stores/authStore'
 import { useOrganizationStore } from '../stores/organizationStore'
@@ -56,46 +58,46 @@ export default function Donations() {
   if (!membership) return <Navigate to="/" replace />
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-5 pt-7 pb-10 nav:max-w-none nav:px-8 nav:pt-8 nav:pb-12">
-      <div>
-        <h1 className="font-display text-[22px] font-semibold nav:text-2xl">Donations</h1>
-        <p className="mt-1 text-[13px] text-soft">
+    <main className="rd-stagger mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-5 px-5 pt-5 pb-6 nav:max-w-none nav:gap-6 nav:rounded-[32px] nav:p-8 nav:glass">
+      <header className="flex flex-col gap-1.5 nav:pr-14">
+        <h1 className="text-[22px] font-extrabold tracking-tight nav:text-3xl">Donations</h1>
+        <p className="text-[13px] text-soft">
           Every donation your organization confirmed or turned away, from walk-ins and from requests.
         </p>
-      </div>
+      </header>
 
       {error && <Note tone="bad">{error}</Note>}
 
-      <div className="flex gap-2.5">
-        <Metric value={donations?.summary.donated} label="Donations confirmed" />
-        <Metric value={donations?.summary.walkIns} label="Walk-ins handled" />
-        <Metric value={donations?.summary.notCounted} label="Not counted" />
+      <div className="grid grid-cols-3 gap-3">
+        <StatCard tone="brand" value={donations?.summary.donated} label="Donations confirmed" />
+        <StatCard value={donations?.summary.walkIns} label="Walk-ins handled" />
+        <StatCard value={donations?.summary.notCounted} label="Not counted" />
       </div>
 
       <FilterChips aria-label="Filter donations" value={filter} onChange={setFilter} options={FILTERS} />
 
       {donations?.items.length === 0 && (
-        <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface px-4 py-10 text-center">
-          <p className="text-sm font-semibold">Nothing here yet</p>
-          <p className="text-xs text-soft">Confirmed donations and walk-ins you handle show up in this list.</p>
+        <div className="tile flex flex-col items-center gap-1.5 rounded-3xl px-4 py-10 text-center">
+          <p className="text-[15px] font-bold">Nothing here yet</p>
+          <p className="text-[13px] text-soft">Confirmed donations and walk-ins you handle show up in this list.</p>
         </div>
       )}
 
       {donations &&
         groupByDay(donations.items, now).map(([day, items]) => (
-          <section key={day}>
-            <h2 className="mb-2.5 text-[15px] font-semibold">{day}</h2>
-            <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+          <section key={day} className="flex flex-col gap-3">
+            <h2 className="text-lg font-bold text-brand nav:text-xl">{day}</h2>
+            <div className="tile overflow-hidden rounded-3xl">
               {items.map((item, index) => (
-                <div key={item.id} className={cn('flex items-center gap-3 px-3.5 py-3', index < items.length - 1 && 'border-b border-line')}>
+                <div key={item.id} className={cn('flex items-center gap-3 px-4 py-3.5', index < items.length - 1 && 'border-b border-line')}>
                   {item.donor.bloodType && (
                     <BloodTypeAvatar bloodType={item.donor.bloodType} tone={item.outcome === 'donated' ? 'brand' : 'neutral'} />
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold">{item.donor.name}</div>
+                    <div className="text-[15px] font-bold">{item.donor.name}</div>
                     <div className="mt-0.5 text-xs text-soft">
                       {item.requestId ? (
-                        <Link to={`/requests/${item.requestId}`} className="font-medium text-brand">
+                        <Link to={`/requests/${item.requestId}`} className="font-bold text-brand">
                           For a request
                         </Link>
                       ) : (
@@ -106,7 +108,7 @@ export default function Donations() {
                       {formatTime(item.handledAt)}, {item.handledBy ? `by ${item.handledBy}` : 'recorded automatically'}
                     </div>
                   </div>
-                  <span className={cn('shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold', OUTCOME[item.outcome].className)}>
+                  <span className={cn('shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold', OUTCOME[item.outcome].className)}>
                     {OUTCOME[item.outcome].label}
                   </span>
                 </div>
@@ -115,14 +117,5 @@ export default function Donations() {
           </section>
         ))}
     </main>
-  )
-}
-
-function Metric({ value, label }: { value?: number; label: string }) {
-  return (
-    <div className="flex-1 rounded-2xl border border-line bg-surface px-2 py-3.5 text-center">
-      <div className="font-display text-xl font-bold">{value ?? '–'}</div>
-      <div className="mt-0.5 text-[11px] text-soft">{label}</div>
-    </div>
   )
 }

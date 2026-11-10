@@ -62,17 +62,17 @@ export default function Account() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[18px] px-5 pt-7 pb-10">
+    <main className="rd-stagger mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[18px] px-5 pt-7 pb-10">
       <div className="flex items-center gap-3.5">
         <button
           type="button"
           aria-label="Back"
           onClick={() => navigate(-1)}
-          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full glass text-ink"
         >
           <IconChevronLeft size={20} />
         </button>
-        <h1 className="font-display text-lg font-semibold">Account settings</h1>
+        <h1 className="text-lg font-extrabold">Account settings</h1>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
@@ -119,7 +119,7 @@ export default function Account() {
         <button
           type="submit"
           disabled={submitting}
-          className="mt-2 w-full rounded-[14px] bg-brand p-4 font-display text-[15px] font-semibold text-white disabled:opacity-60"
+          className="mt-2 w-full rounded-full bg-brand p-4 text-[15px] font-extrabold text-white disabled:opacity-60"
         >
           {submitting ? 'Saving…' : 'Save changes'}
         </button>
