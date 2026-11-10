@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import * as accountApi from '../api/account'
 import * as authApi from '../api/auth'
 import type { ApiMe } from '../api/types'
 import { ApiError, tokenStorage } from '../api/client'
@@ -6,6 +7,7 @@ import type { User } from '../types'
 import { useDonorStore } from './donorStore'
 import { useOrganizationStore } from './organizationStore'
 import { useWalkInStore } from './walkInStore'
+import { useNotificationStore } from './notificationStore'
 
 type AuthStatus = 'loading' | 'signedOut' | 'signedIn'
 
@@ -14,6 +16,7 @@ interface AuthState {
   status: AuthStatus
   signup: (input: { name: string; contact: string; password: string }) => Promise<void>
   login: (input: { contact: string; password: string }) => Promise<void>
+  updateAccount: (input: { name: string; contact: string; newPassword?: string; currentPassword?: string }) => Promise<void>
   loadMe: () => Promise<void>
   applyMe: (me: ApiMe) => void
   logout: () => void
@@ -34,6 +37,11 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     const { token } = await authApi.login(input)
     tokenStorage.set(token)
     await get().loadMe()
+  },
+
+  updateAccount: async (input) => {
+    const { name, contact } = await accountApi.updateAccount(input)
+    set((state) => ({ user: state.user && { ...state.user, name, contact } }))
   },
 
   loadMe: async () => {
@@ -58,6 +66,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     useDonorStore.getState().setProfile(null)
     useOrganizationStore.getState().reset()
     useWalkInStore.getState().reset()
+    useNotificationStore.getState().reset()
     set({ user: null, status: 'signedOut' })
   },
 }))

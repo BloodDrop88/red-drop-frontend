@@ -44,6 +44,8 @@ export interface ApiMember {
   role: 'org_admin' | 'staff'
   title: string | null
   since: string | null
+  // The viewer's own row.
+  isMe: boolean
 }
 
 export type DonationFilter = 'all' | 'donated' | 'notcounted' | 'walkin' | 'request'
@@ -109,6 +111,11 @@ export function listJoinRequests(organizationId: string) {
 
 export function listMembers(organizationId: string) {
   return api<ApiMember[]>(`/organizations/${organizationId}/members`)
+}
+
+// Org admins only: make a member an admin, or an admin (yourself included) staff. Returns the member list.
+export function changeMemberRole(organizationId: string, memberId: string, role: ApiMember['role']) {
+  return api<ApiMember[]>(`/organizations/${organizationId}/members/${memberId}/role`, { method: 'POST', body: { role } })
 }
 
 export function listDonations(organizationId: string, filter: DonationFilter) {

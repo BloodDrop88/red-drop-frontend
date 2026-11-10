@@ -9,6 +9,7 @@ import {
   IconClipboard,
   IconEdit,
   IconLogOut,
+  IconUser,
 } from '../components/icons'
 import { useAuthStore } from '../stores/authStore'
 import { useDonorStore } from '../stores/donorStore'
@@ -104,6 +105,11 @@ export default function Profile() {
       <TelegramCard />
 
       <Card className="flex flex-col overflow-hidden py-0!">
+        <Link to="/profile/account" className="flex items-center gap-3 border-b border-line px-4 py-3.5">
+          <IconUser size={18} />
+          <span className="flex-1 text-sm font-medium">Account settings</span>
+          <IconChevronRight size={16} className="text-muted" />
+        </Link>
         {!isAdmin && (
           <Link to={donor ? '/profile/edit' : '/onboarding/donor'} className="flex items-center gap-3 border-b border-line px-4 py-3.5">
             <IconEdit size={18} />

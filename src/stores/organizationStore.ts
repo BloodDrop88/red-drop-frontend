@@ -15,6 +15,7 @@ interface OrganizationState {
   fetchForMember: (organizationId: string, isOrgAdmin: boolean) => Promise<void>
   approveJoinRequest: (id: string, organizationId: string) => Promise<void>
   declineJoinRequest: (id: string, organizationId: string) => Promise<void>
+  changeRole: (organizationId: string, memberId: string, role: ApiMember['role']) => Promise<void>
   fetchForAdmin: () => Promise<void>
   verify: (id: string) => Promise<void>
   decline: (id: string, reason: string) => Promise<void>
@@ -66,6 +67,10 @@ export const useOrganizationStore = create<OrganizationState>()((set, get) => ({
     } finally {
       await get().fetchForMember(organizationId, true)
     }
+  },
+
+  changeRole: async (organizationId, memberId, role) => {
+    set({ members: await organizationsApi.changeMemberRole(organizationId, memberId, role) })
   },
 
   fetchForAdmin: async () => {

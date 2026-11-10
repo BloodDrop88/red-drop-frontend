@@ -5,6 +5,7 @@ import { useOrganizationStore } from '../stores/organizationStore'
 import { useRequestStore } from '../stores/requestStore'
 import { useResponseStore } from '../stores/responseStore'
 import { useWalkInStore } from '../stores/walkInStore'
+import { useNotificationStore } from '../stores/notificationStore'
 
 // frontend-guide.md, realtime: events carry only ids, so the screens refetch through the API
 // (which applies this user's permissions) instead of trusting anything in the event.
@@ -75,6 +76,11 @@ function onWalkInUpdated() {
   useOrganizationStore.getState().refreshDonations().catch(ignore)
 }
 
+// Something new for this user's bell: refetch the list and the unread count.
+function onInboxUpdated() {
+  useNotificationStore.getState().fetch().catch(ignore)
+}
+
 export function connectRealtime(token: string) {
   disconnectRealtime()
   socket = io(SOCKET_URL, { auth: { token }, transports: ['websocket', 'polling'] })
@@ -83,6 +89,7 @@ export function connectRealtime(token: string) {
   socket.on('me:updated', onMeUpdated)
   socket.on('org:updated', onOrgUpdated)
   socket.on('walkin:updated', onWalkInUpdated)
+  socket.on('inbox:updated', onInboxUpdated)
 }
 
 export function disconnectRealtime() {

@@ -1,7 +1,6 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  IconBell,
   IconCalendar,
   IconChevronRight,
   IconDrop,
@@ -59,23 +58,13 @@ export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-[26px] px-5 pt-7 pb-10 nav:grid nav:max-w-none nav:px-8 nav:grid-cols-[1.6fr_1fr] nav:items-start nav:gap-7 nav:pt-8 nav:pb-12">
       <div className="flex flex-col gap-[26px] nav:gap-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="font-display text-[22px] font-semibold nav:text-2xl">Hi, {firstName}</h1>
-            {donor && (
-              <div className="mt-1 text-[13px] text-soft">
-                {donor.bloodType} · {donor.location}
-              </div>
-            )}
-          </div>
-          <button
-            type="button"
-            aria-label="Notifications"
-            onClick={() => setNotice('Urgent alerts arrive on Telegram. You can connect it from your profile.')}
-            className="relative flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
-          >
-            <IconBell size={20} />
-          </button>
+        <div>
+          <h1 className="font-display text-[22px] font-semibold nav:text-2xl">Hi, {firstName}</h1>
+          {donor && (
+            <div className="mt-1 text-[13px] text-soft">
+              {donor.bloodType} · {donor.location}
+            </div>
+          )}
         </div>
 
         {notice && <Note tone="info">{notice}</Note>}

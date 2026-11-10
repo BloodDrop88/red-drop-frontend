@@ -5,6 +5,7 @@ import {
   leaveMembership,
   ORGANIZATION_TYPE_LABEL,
   type ApiJoinRequest,
+  type ApiMember,
   type ApiOrganization,
 } from '../api/organizations'
 import { IconBuilding, IconChevronLeft, IconUser } from '../components/icons'
@@ -139,23 +140,22 @@ export default function Organization() {
       {active && (
         <section>
           <h2 className="mb-3 text-[15px] font-semibold">Members ({members.length})</h2>
+          {isOrgAdmin && (
+            <p className="-mt-1 mb-3 text-xs text-soft">
+              Admins review join requests and manage members. To hand the organization over, make someone else an
+              admin, then step down or leave.
+            </p>
+          )}
           <div className="overflow-hidden rounded-2xl border border-line bg-surface">
             {members.map((member, index) => (
-              <div
+              <MemberRow
                 key={member.id}
-                className={cn('flex items-center gap-3 px-4 py-3', index < members.length - 1 && 'border-b border-line')}
-              >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-tint font-display text-sm font-bold text-brand">
-                  {member.name.charAt(0).toUpperCase()}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold">{member.name}</div>
-                  <div className="mt-0.5 text-xs text-soft">{member.title ?? 'Staff'}</div>
-                </div>
-                {member.role === 'org_admin' && (
-                  <span className="rounded-lg bg-neutral-tint px-2 py-1 text-[11px] font-semibold text-ink">Admin</span>
-                )}
-              </div>
+                member={member}
+                organizationId={membership.orgId}
+                canManage={!!isOrgAdmin}
+                adminCount={members.filter((m) => m.role === 'org_admin').length}
+                last={index === members.length - 1}
+              />
             ))}
           </div>
         </section>
@@ -201,6 +201,106 @@ export default function Organization() {
         </button>
       )}
     </main>
+  )
+}
+
+// One member. An org admin can make a member admin, make another admin staff, or step down themselves while
+// another admin remains (the server refuses the last admin anyway). Each change is confirmed first.
+function MemberRow({
+  member,
+  organizationId,
+  canManage,
+  adminCount,
+  last,
+}: {
+  member: ApiMember
+  organizationId: string
+  canManage: boolean
+  adminCount: number
+  last: boolean
+}) {
+  const changeRole = useOrganizationStore((s) => s.changeRole)
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const isAdmin = member.role === 'org_admin'
+  const nextRole = isAdmin ? 'staff' : 'org_admin'
+  const action = !canManage
+    ? null
+    : !isAdmin
+      ? { label: 'Make admin', question: `Make ${member.name} an admin?`, detail: 'They can review join requests and manage members, like you.' }
+      : member.isMe
+        ? adminCount > 1
+          ? { label: 'Step down', question: 'Step down to staff?', detail: 'You will no longer review join requests or manage members.' }
+          : null
+        : { label: 'Make staff', question: `Make ${member.name} staff?`, detail: 'They will no longer review join requests or manage members.' }
+
+  async function confirm() {
+    setBusy(true)
+    setError(null)
+    try {
+      await changeRole(organizationId, member.id, nextRole)
+      setConfirming(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className={cn('flex flex-col gap-3 px-4 py-3', !last && 'border-b border-line')}>
+      <div className="flex items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-tint font-display text-sm font-bold text-brand">
+          {member.name.charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-semibold">
+            {member.name}
+            {member.isMe && <span className="font-normal text-soft"> (you)</span>}
+          </div>
+          <div className="mt-0.5 text-xs text-soft">{member.title ?? 'Staff'}</div>
+        </div>
+        {isAdmin && <span className="rounded-lg bg-neutral-tint px-2 py-1 text-[11px] font-semibold text-ink">Admin</span>}
+        {action && !confirming && (
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            className="shrink-0 rounded-[10px] border border-line px-2.5 py-1.5 text-xs font-semibold text-brand"
+          >
+            {action.label}
+          </button>
+        )}
+      </div>
+      {error && <Note tone="bad">{error}</Note>}
+      {action && confirming && (
+        <div className="flex flex-col gap-2.5 rounded-xl bg-neutral-tint p-3">
+          <p className="text-sm font-semibold">{action.question}</p>
+          <p className="text-xs text-soft">{action.detail}</p>
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setConfirming(false)
+                setError(null)
+              }}
+              className="flex-1 rounded-2xl border border-line bg-surface py-2.5 text-sm font-semibold"
+            >
+              Keep it
+            </button>
+            <button
+              type="button"
+              onClick={confirm}
+              disabled={busy}
+              className="flex-1 rounded-2xl bg-brand py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              {busy ? 'Working…' : action.label}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }
 

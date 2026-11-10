@@ -5,6 +5,8 @@ import { RequireAuth } from './routes/RequireAuth'
 import { useAuthStore } from './stores/authStore'
 import { tokenStorage } from './api/client'
 import { connectRealtime, disconnectRealtime } from './realtime/socket'
+import { useNotificationStore } from './stores/notificationStore'
+import Notifications from './pages/Notifications'
 import Home from './pages/Home'
 import Requests from './pages/Requests'
 import RequestNew from './pages/RequestNew'
@@ -23,6 +25,8 @@ import AdminOrganizations from './pages/AdminOrganizations'
 import Donations from './pages/Donations'
 import Activity from './pages/Activity'
 import AdminRequests from './pages/AdminRequests'
+import AdminUsers from './pages/AdminUsers'
+import Account from './pages/Account'
 import PlaceholderPage from './pages/PlaceholderPage'
 
 export default function App() {
@@ -39,6 +43,8 @@ export default function App() {
     const token = tokenStorage.get()
     if (authStatus !== 'signedIn' || !token) return
     connectRealtime(token)
+    // The bell's unread count, once per sign-in; the socket keeps it current after that.
+    useNotificationStore.getState().fetch().catch(() => {})
     return disconnectRealtime
   }, [authStatus])
 
@@ -59,6 +65,7 @@ export default function App() {
           <Route path="donations" element={<Donations />} />
           <Route path="admin/orgs" element={<AdminOrganizations />} />
           <Route path="admin/requests" element={<AdminRequests />} />
+          <Route path="admin/users" element={<AdminUsers />} />
         </Route>
 
         {/* Sub-screens use a back button instead of the header. */}
@@ -66,7 +73,9 @@ export default function App() {
         <Route path="requests/:id" element={<RequestDetail />} />
         <Route path="profile/organization" element={<Organization />} />
         <Route path="profile/edit" element={<DonorSetup editing />} />
+        <Route path="profile/account" element={<Account />} />
         <Route path="activity" element={<Activity />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route path="walk-in/:bankId" element={<WalkIn />} />
 
         <Route path="onboarding">

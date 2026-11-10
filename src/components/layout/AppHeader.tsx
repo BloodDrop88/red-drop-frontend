@@ -1,8 +1,9 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { cn } from '../../lib/format'
-import { IconBuilding, IconCalendar, IconClipboard, IconClose, IconHome, IconMenu, IconUser } from '../icons'
+import { IconBell, IconBuilding, IconCalendar, IconClipboard, IconClose, IconHome, IconMenu, IconUser, IconUsers } from '../icons'
 import { useAuthStore } from '../../stores/authStore'
+import { useNotificationStore } from '../../stores/notificationStore'
 
 const DONOR_NAV_ITEMS: { to: string; label: string; icon: ComponentType<{ size?: number }> }[] = [
   { to: '/', label: 'Home', icon: IconHome },
@@ -17,6 +18,7 @@ const ADMIN_NAV_ITEMS: { to: string; label: string; icon: ComponentType<{ size?:
   { to: '/', label: 'Dashboard', icon: IconHome },
   { to: '/admin/requests', label: 'All requests', icon: IconClipboard },
   { to: '/admin/orgs', label: 'Organizations', icon: IconBuilding },
+  { to: '/admin/users', label: 'Users', icon: IconUsers },
   { to: '/profile', label: 'Profile', icon: IconUser },
 ]
 
@@ -38,6 +40,34 @@ function Logo({ small = false }: { small?: boolean }) {
         Red Drop
       </span>
     </Link>
+  )
+}
+
+// Opens the notification list; the badge counts unread ones (kept current by the socket).
+function BellLink() {
+  const unread = useNotificationStore((s) => s.unreadCount)
+  const label = unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'
+  return (
+    <NavLink
+      to="/notifications"
+      aria-label={label}
+      className={({ isActive }) =>
+        cn(
+          'relative flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface',
+          isActive ? 'text-brand' : 'text-ink',
+        )
+      }
+    >
+      <IconBell size={20} />
+      {unread > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white"
+        >
+          {unread > 9 ? '9+' : unread}
+        </span>
+      )}
+    </NavLink>
   )
 }
 
@@ -88,16 +118,19 @@ export function AppHeader() {
             ))}
           </nav>
 
-          <button
-            type="button"
-            aria-label="Menu"
-            aria-expanded={open}
-            aria-controls="nav-drawer"
-            onClick={() => setOpen(true)}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink nav:hidden"
-          >
-            <IconMenu />
-          </button>
+          <div className="flex shrink-0 items-center gap-2 nav:ml-2">
+            <BellLink />
+            <button
+              type="button"
+              aria-label="Menu"
+              aria-expanded={open}
+              aria-controls="nav-drawer"
+              onClick={() => setOpen(true)}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink nav:hidden"
+            >
+              <IconMenu />
+            </button>
+          </div>
         </div>
       </header>
 

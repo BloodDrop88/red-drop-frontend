@@ -424,10 +424,10 @@ function OwnerActions({
       <>
         <Note tone="ok">
           {request.alertedCount === undefined
-            ? 'Sent to matching donors on Telegram.'
+            ? 'Sent to matching donors.'
             : request.alertedCount === 0
-              ? 'No matching donors nearby have Telegram connected yet.'
-              : `Sent to ${request.alertedCount} matching donor${request.alertedCount === 1 ? '' : 's'} on Telegram.`}{' '}
+              ? 'No matching donors nearby yet.'
+              : `Sent to ${request.alertedCount} matching donor${request.alertedCount === 1 ? '' : 's'}.`}{' '}
           {confirmedCount} of {request.units} units confirmed.
           {responses.length === 0 && ' Waiting for the first response.'}
         </Note>
