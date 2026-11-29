@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Link } from '../lib/links'
 import { ApiError } from '../api/client'
+import { ProviderButtons } from '../components/auth/ProviderButtons'
 import { AuthShell } from '../components/layout/AuthShell'
 import { Note } from '../components/ui/Note'
 import { StepProgress } from '../components/ui/StepProgress'
@@ -85,6 +86,8 @@ export default function Signup() {
           {submitting ? 'Creating account…' : 'Continue'}
         </button>
       </form>
+
+      <ProviderButtons />
 
       <p className="text-center text-sm text-soft">
         Already have an account?{' '}

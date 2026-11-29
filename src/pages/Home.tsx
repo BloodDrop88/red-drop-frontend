@@ -7,6 +7,7 @@ import { Card } from '../components/ui/Card'
 import { Note } from '../components/ui/Note'
 import { Shortcut } from '../components/ui/Shortcut'
 import { Toggle } from '../components/ui/Toggle'
+import { LocationReminder } from '../components/donor/LocationReminder'
 import { canDonate, isEligible, nextEligibleDate } from '../lib/blood'
 import { cn, formatDate, formatDistance, timeAgo } from '../lib/format'
 import { useAuthStore } from '../stores/authStore'
@@ -131,6 +132,7 @@ export default function Home() {
           </Card>
         )}
         {availabilityError && <Note tone="warn">{availabilityError}</Note>}
+        <LocationReminder />
 
         <Card className="flex items-center gap-3.5 rounded-3xl px-5 py-[18px]">
           <div className="flex size-11 flex-none items-center justify-center rounded-[14px] bg-blue-tint text-blue">

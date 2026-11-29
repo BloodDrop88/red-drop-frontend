@@ -1,4 +1,5 @@
 import { api } from './client'
+import type { ApiMe, TelegramLinkProof } from './types'
 
 export interface ApiLinkToken {
   token: string
@@ -9,6 +10,11 @@ export interface ApiLinkToken {
 
 export function createLinkToken() {
   return api<ApiLinkToken>('/me/telegram/link-token', { method: 'POST' })
+}
+
+// After signing up with Telegram: the same proof links the chat, so alerts work with no Connect step.
+export function linkFromLogin(data: TelegramLinkProof) {
+  return api<ApiMe>('/me/telegram/login', { method: 'POST', body: data })
 }
 
 export function unlinkTelegram() {

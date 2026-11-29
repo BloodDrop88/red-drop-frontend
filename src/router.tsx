@@ -13,6 +13,11 @@ import BloodBanks from './pages/BloodBanks'
 import WalkIn from './pages/WalkIn'
 import Signup from './pages/Signup'
 import Login from './pages/Login'
+import FinishSignup from './pages/FinishSignup'
+import ProviderReturn from './pages/ProviderReturn'
+import TelegramAppLogin from './pages/TelegramAppLogin'
+import Privacy from './pages/Privacy'
+import DataDeletion from './pages/DataDeletion'
 import ChooseRole from './pages/ChooseRole'
 import DonorSetup from './pages/DonorSetup'
 import OrgSetup from './pages/OrgSetup'
@@ -34,6 +39,15 @@ export const router = createBrowserRouter(
       {/* Public screens. */}
       <Route path="signup" element={<Signup />} />
       <Route path="login" element={<Login />} />
+      {/* Continue with Telegram through the Telegram app. */}
+      <Route path="login/telegram" element={<TelegramAppLogin />} />
+      {/* The contact step after Continue with Telegram or Facebook. */}
+      <Route path="signup/finish" element={<FinishSignup />} />
+      {/* Google, Facebook and Telegram send people back here after Continue with …. */}
+      <Route path="auth/:provider" element={<ProviderReturn />} />
+      {/* Public, so Google and Facebook can link to them. */}
+      <Route path="privacy" element={<Privacy />} />
+      <Route path="data-deletion" element={<DataDeletion />} />
 
       {/* Everything else needs a signed-in user. */}
       <Route element={<RequireAuth />}>

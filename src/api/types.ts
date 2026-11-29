@@ -35,3 +35,40 @@ export interface ApiAuthResult {
   token: string
   user: { id: string; name: string; contact: string; platformRole: 'user' | 'admin' }
 }
+
+export type ApiProvider = 'google' | 'facebook' | 'telegram'
+
+// From POST /auth/google, /auth/facebook, /auth/telegram and /auth/social/complete.
+export type ApiProviderResult =
+  | (ApiAuthResult & { isNew: boolean })
+  // A new account that still needs an email or phone (Telegram, Facebook without an email).
+  | { needsContact: true; signupToken: string; name: string }
+
+// Proof that links a Telegram chat for alerts after signing up with Telegram: the Telegram website login's data, or the
+// ticket from logging in through the Telegram app.
+export type TelegramLinkProof = TelegramLoginData | { ticket: string }
+
+// POST /auth/telegram/app-login: log in through the Telegram app (the bot asks "Log in to Red Drop? Code 47").
+export interface ApiTelegramAppLogin {
+  loginId: string
+  pollSecret: string
+  code: string
+  deepLink: string
+  expiresAt: string
+}
+
+// POST /auth/telegram/app-login/poll. Approved carries the same answer as the other providers, plus the link ticket.
+export type ApiTelegramAppLoginPoll =
+  | { status: 'waiting' | 'asked' | 'declined' | 'expired' }
+  | ({ status: 'approved'; telegramLinkTicket: string } & ApiProviderResult)
+
+// What the Telegram login popup returns. Sent to the backend exactly as received, because Telegram signs every field.
+export interface TelegramLoginData {
+  id: number
+  first_name?: string
+  last_name?: string
+  username?: string
+  photo_url?: string
+  auth_date: number
+  hash: string
+}

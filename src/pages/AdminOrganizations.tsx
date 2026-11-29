@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import {
+  adminListJoinRequests,
+  approveJoinRequest,
+  declineJoinRequest,
   getOrganizationDocumentLink,
   ORGANIZATION_TYPE_LABEL,
+  type ApiAdminJoinRequest,
   type ApiAdminOrganization,
 } from '../api/organizations'
 import { IconBuilding, IconFile } from '../components/icons'
@@ -16,11 +20,15 @@ export default function AdminOrganizations() {
   const organizations = useOrganizationStore((s) => s.adminOrganizations)
   const fetchForAdmin = useOrganizationStore((s) => s.fetchForAdmin)
   const [error, setError] = useState<string | null>(null)
+  const [joinRequests, setJoinRequests] = useState<ApiAdminJoinRequest[]>([])
   const isAdmin = user?.role === 'admin'
 
   useEffect(() => {
     if (!isAdmin) return
     fetchForAdmin().catch((err) => setError(err instanceof Error ? err.message : 'Could not load organizations.'))
+    adminListJoinRequests()
+      .then(setJoinRequests)
+      .catch((err) => setError(err instanceof Error ? err.message : 'Could not load join requests.'))
   }, [isAdmin, fetchForAdmin])
 
   if (!isAdmin) return <Navigate to="/" replace />
@@ -33,6 +41,25 @@ export default function AdminOrganizations() {
       <h1 className="text-[22px] font-extrabold nav:text-2xl">Organizations</h1>
 
       {error && <Note tone="bad">{error}</Note>}
+
+      {joinRequests.length > 0 && (
+        <section>
+          <h2 className="text-[15px] font-semibold">Join requests waiting for an admin ({joinRequests.length})</h2>
+          <p className="mt-1 mb-3 text-[13px] text-soft">
+            These organizations have no admin on Red Drop yet, so you decide. Make the first trusted person their admin,
+            and they review the next requests themselves.
+          </p>
+          <div className="grid gap-2.5 nav:grid-cols-2">
+            {joinRequests.map((request) => (
+              <JoinRequestCard
+                key={request.id}
+                request={request}
+                onDone={() => setJoinRequests((list) => list.filter((r) => r.id !== request.id))}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section>
         <h2 className="mb-3 text-[15px] font-semibold">To verify ({pending.length})</h2>
@@ -225,5 +252,65 @@ function RegistrationCard({ organization }: { organization: ApiAdminOrganization
         </>
       )}
     </article>
+  )
+}
+
+// A join request to an organization with no admin: approve as its admin, approve as staff, or decline.
+function JoinRequestCard({ request, onDone }: { request: ApiAdminJoinRequest; onDone: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true)
+    setError(null)
+    try {
+      await action()
+      onDone()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3 rounded-3xl glass p-4">
+      <div>
+        <div className="text-sm font-bold">{request.name}</div>
+        <div className="mt-0.5 text-xs text-soft">
+          {request.title ?? 'Staff'} at {request.organizationName}
+        </div>
+        <div className="mt-1.5 text-xs text-label">
+          {request.phone && <>Phone {request.phone}</>}
+          {request.staffId && <> · Staff ID {request.staffId}</>}
+        </div>
+      </div>
+      {error && <Note tone="bad">{error}</Note>}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => run(() => approveJoinRequest(request.id, 'org_admin'))}
+          className="h-10 flex-1 rounded-full bg-brand px-3 text-[13px] font-bold text-white disabled:opacity-60"
+        >
+          Approve as admin
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => run(() => approveJoinRequest(request.id, 'staff'))}
+          className="h-10 flex-1 rounded-full bg-neutral-tint px-3 text-[13px] font-bold text-ink disabled:opacity-60"
+        >
+          Approve as staff
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => run(() => declineJoinRequest(request.id))}
+          className="h-10 rounded-full px-3 text-[13px] font-bold text-brand disabled:opacity-60"
+        >
+          Decline
+        </button>
+      </div>
+    </div>
   )
 }

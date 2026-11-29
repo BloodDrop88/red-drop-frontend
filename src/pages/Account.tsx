@@ -1,5 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { getAccount, type ApiAccountDetails } from '../api/account'
+import { Link } from '../lib/links'
+import { DeleteAccount } from '../components/account/DeleteAccount'
 import { ApiError } from '../api/client'
 import { IconChevronLeft } from '../components/icons'
 import { Note } from '../components/ui/Note'
@@ -7,6 +10,8 @@ import { TextField } from '../components/ui/TextField'
 import { useAuthStore } from '../stores/authStore'
 
 type Field = 'name' | 'contact' | 'newPassword' | 'currentPassword'
+
+const PROVIDER_LABELS = { google: 'Google', facebook: 'Facebook', telegram: 'Telegram' }
 type FieldErrors = Partial<Record<Field, string[]>>
 
 export default function Account() {
@@ -22,11 +27,21 @@ export default function Account() {
   const [formError, setFormError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  // Whether a password is set and which providers log in here. Until it loads, assume a password, as before.
+  const [details, setDetails] = useState<ApiAccountDetails | null>(null)
+
+  useEffect(() => {
+    getAccount()
+      .then(setDetails)
+      .catch(() => undefined)
+  }, [])
 
   if (!user) return null
 
-  // The backend asks for the current password whenever someone changes how they log in.
-  const needsCurrentPassword = contact !== user.contact || newPassword !== ''
+  const hasPassword = details?.hasPassword ?? true
+  const providers = (details?.providers ?? []).map((p) => PROVIDER_LABELS[p]).join(' and ')
+  // The backend asks for the current password whenever someone changes how they log in, once a password exists.
+  const needsCurrentPassword = hasPassword && (contact !== user.contact || newPassword !== '')
 
   function edit(field: Field, setValue: (value: string) => void, value: string) {
     setValue(value)
@@ -48,6 +63,7 @@ export default function Account() {
         ...(needsCurrentPassword && { currentPassword }),
       })
       setContact(useAuthStore.getState().user?.contact ?? contact)
+      if (newPassword && details) setDetails({ ...details, hasPassword: true })
       setNewPassword('')
       setCurrentPassword('')
       setSaved(true)
@@ -78,6 +94,11 @@ export default function Account() {
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         {formError && <Note tone="bad">{formError}</Note>}
         {saved && <Note tone="ok">Your account is updated.</Note>}
+        {details && !hasPassword && (
+          <Note>
+            You log in with {providers}. Set a password if you also want to log in with your email or phone.
+          </Note>
+        )}
         <TextField
           id="name"
           label="Full name"
@@ -96,9 +117,9 @@ export default function Account() {
         />
         <TextField
           id="new-password"
-          label="New password (optional)"
+          label={hasPassword ? 'New password (optional)' : 'Set a password (optional)'}
           type="password"
-          placeholder="Leave empty to keep your password"
+          placeholder={hasPassword ? 'Leave empty to keep your password' : 'At least 8 characters'}
           autoComplete="new-password"
           value={newPassword}
           onChange={(e) => edit('newPassword', setNewPassword, e.target.value)}
@@ -124,6 +145,18 @@ export default function Account() {
           {submitting ? 'Saving…' : 'Save changes'}
         </button>
       </form>
+
+      {details && user.role !== 'admin' && <DeleteAccount hasPassword={hasPassword} />}
+
+      <p className="text-center text-[13px] text-soft">
+        <Link to="/privacy" className="font-bold">
+          Privacy policy
+        </Link>
+        {' · '}
+        <Link to="/data-deletion" className="font-bold">
+          What deleting removes
+        </Link>
+      </p>
     </main>
   )
 }

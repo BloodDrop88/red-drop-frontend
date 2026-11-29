@@ -78,6 +78,12 @@ const RENDERERS: Record<string, (p: Params) => NotificationView> = {
     link: '/profile/organization',
     tone: 'info',
   }),
+  join_request_unmanaged: (p) => ({
+    title: 'Join request needs an admin',
+    body: `${text(p, 'applicantFirstName')} (${text(p, 'title')}) asked to join ${text(p, 'organization')}, which has no admin yet.`,
+    link: '/admin/orgs',
+    tone: 'info',
+  }),
   join_decided: (p) => ({
     title: p.approved ? 'Join request approved' : 'Join request declined',
     body: p.approved

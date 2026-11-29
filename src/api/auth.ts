@@ -1,5 +1,13 @@
 import { api } from './client'
-import type { ApiAuthResult, ApiMe } from './types'
+import type {
+  ApiAuthResult,
+  ApiMe,
+  ApiProvider,
+  ApiProviderResult,
+  ApiTelegramAppLogin,
+  ApiTelegramAppLoginPoll,
+  TelegramLoginData,
+} from './types'
 import type { DonorProfile, User } from '../types'
 
 export function signup(input: { name: string; contact: string; password: string }) {
@@ -8,6 +16,25 @@ export function signup(input: { name: string; contact: string; password: string 
 
 export function login(input: { contact: string; password: string }) {
   return api<ApiAuthResult>('/auth/login', { method: 'POST', body: input })
+}
+
+// `credential` is Google's ID token, Facebook's access token, or the Telegram popup's data.
+export function loginWithProvider(provider: ApiProvider, credential: string | TelegramLoginData) {
+  const body =
+    provider === 'google' ? { idToken: credential } : provider === 'facebook' ? { accessToken: credential } : credential
+  return api<ApiProviderResult>(`/auth/${provider}`, { method: 'POST', body })
+}
+
+export function startTelegramAppLogin() {
+  return api<ApiTelegramAppLogin>('/auth/telegram/app-login', { method: 'POST' })
+}
+
+export function pollTelegramAppLogin(input: { loginId: string; pollSecret: string }) {
+  return api<ApiTelegramAppLoginPoll>('/auth/telegram/app-login/poll', { method: 'POST', body: input })
+}
+
+export function completeProviderSignup(input: { signupToken: string; name: string; contact: string }) {
+  return api<ApiProviderResult>('/auth/social/complete', { method: 'POST', body: input })
 }
 
 export function getMe() {

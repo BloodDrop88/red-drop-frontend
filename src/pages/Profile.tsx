@@ -5,6 +5,7 @@ import { Card } from '../components/ui/Card'
 import { Note } from '../components/ui/Note'
 import { Toggle } from '../components/ui/Toggle'
 import { TelegramCard } from '../components/telegram/TelegramCard'
+import { LocationReminder } from '../components/donor/LocationReminder'
 import {
   IconBuilding,
   IconCheck,
@@ -175,6 +176,7 @@ export default function Profile() {
 
               <TelegramCard />
             </div>
+            <LocationReminder />
             {availabilityError && <Note tone="warn">{availabilityError}</Note>}
           </Section>
         )}

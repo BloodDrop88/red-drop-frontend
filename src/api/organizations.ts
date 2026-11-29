@@ -122,8 +122,18 @@ export function listDonations(organizationId: string, filter: DonationFilter) {
   return api<ApiDonations>(`/organizations/${organizationId}/donations?filter=${filter}`)
 }
 
-export function approveJoinRequest(id: string) {
-  return api<void>(`/join-requests/${id}/approve`, { method: 'POST' })
+// `role: 'org_admin'` is for platform admins approving someone into an organization that has no admin yet.
+export function approveJoinRequest(id: string, role: 'staff' | 'org_admin' = 'staff') {
+  return api<void>(`/join-requests/${id}/approve`, { method: 'POST', body: { role } })
+}
+
+// GET /admin/join-requests: join requests to organizations with no admin, which only a platform admin can decide.
+export interface ApiAdminJoinRequest extends ApiJoinRequest {
+  organizationName: string
+}
+
+export function adminListJoinRequests() {
+  return api<ApiAdminJoinRequest[]>('/admin/join-requests')
 }
 
 export function declineJoinRequest(id: string) {

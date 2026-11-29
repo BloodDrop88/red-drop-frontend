@@ -75,7 +75,13 @@ export default function AdminHome() {
           to="/admin/orgs"
           label="Organizations to verify"
           value={pendingOrganizations.length}
-          note={pendingOrganizations.length ? 'New registrations' : 'Nothing to verify'}
+          note={
+            stats?.joinRequestsToReview
+              ? `${stats.joinRequestsToReview} join request${stats.joinRequestsToReview === 1 ? '' : 's'} need an admin`
+              : pendingOrganizations.length
+                ? 'New registrations'
+                : 'Nothing to verify'
+          }
         />
         <StatCard label="Donors alerted today" value={stats?.donorsAlertedToday} note="Across live requests" />
       </section>

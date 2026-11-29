@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Link } from '../lib/links'
 import { ApiError } from '../api/client'
+import { ProviderButtons } from '../components/auth/ProviderButtons'
 import { AuthShell } from '../components/layout/AuthShell'
 import { Note } from '../components/ui/Note'
 import { TextField } from '../components/ui/TextField'
@@ -20,7 +21,9 @@ export default function Login() {
   const login = useAuthStore((s) => s.login)
   const navigate = useNavigate()
   // RequireAuth sends people here with the page they wanted, so we can return them to it.
-  const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
+  // Deleting an account also ends here, with a note.
+  const state = useLocation().state as { from?: string; accountDeleted?: boolean } | null
+  const from = state?.from ?? '/'
 
   const [method, setMethod] = useState<Method>('phone')
   const [contact, setContact] = useState('')
@@ -75,6 +78,7 @@ export default function Login() {
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        {state?.accountDeleted && !formError && <Note tone="ok">Your account was deleted.</Note>}
         {formError && <Note tone="bad">{formError}</Note>}
         <TextField
           id="contact"
@@ -128,6 +132,8 @@ export default function Login() {
           {submitting ? 'Logging in…' : 'Log in'}
         </button>
       </form>
+
+      <ProviderButtons from={from} />
 
       <p className="text-center text-sm text-soft">
         New to Red Drop?{' '}

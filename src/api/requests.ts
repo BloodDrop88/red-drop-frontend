@@ -100,6 +100,8 @@ export interface ApiAdminStats {
   requestsToReview: number
   needConfirmation: number
   organizationsToVerify: number
+  // Join requests to organizations with no admin, which a platform admin decides.
+  joinRequestsToReview: number
   donorsAlertedToday: number
   requestsPerDay: { date: string; requests: number }[]
 }

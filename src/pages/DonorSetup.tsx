@@ -11,9 +11,9 @@ import { TextField } from '../components/ui/TextField'
 import { useAuthStore } from '../stores/authStore'
 import { useDonorStore } from '../stores/donorStore'
 import type { BloodType } from '../types'
+import { getCurrentLocation, type Coords } from '../lib/location'
 
 type FieldErrors = Partial<Record<'bloodType' | 'age' | 'weightKg' | 'lat' | 'locationLabel', string[]>>
-type Coords = { lat: number; lng: number }
 
 // Empty means "not given"; anything else must be a whole number.
 function parseWholeNumber(value: string): number | null | 'invalid' {
@@ -37,28 +37,23 @@ export default function DonorSetup({ editing = false }: { editing?: boolean }) {
   )
   const [locating, setLocating] = useState(false)
   const [locationNote, setLocationNote] = useState<string | null>(null)
+  // Finishing without a location is allowed, but only after being told it means no alerts.
+  const [warnedNoLocation, setWarnedNoLocation] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  function shareLocation() {
-    if (!('geolocation' in navigator)) {
-      setLocationNote('This browser cannot share your location. Type your area instead.')
-      return
-    }
+  async function shareLocation() {
     setLocating(true)
     setLocationNote(null)
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setCoords({ lat: position.coords.latitude, lng: position.coords.longitude })
-        setLocating(false)
-      },
-      () => {
-        setLocationNote('Location was not shared. Allow it in your browser to be matched with nearby requests.')
-        setLocating(false)
-      },
-      { enableHighAccuracy: false, timeout: 15000 },
-    )
+    try {
+      setCoords(await getCurrentLocation())
+      setWarnedNoLocation(false)
+    } catch (err) {
+      setLocationNote(err instanceof Error ? err.message : 'Your location could not be shared.')
+    } finally {
+      setLocating(false)
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -74,6 +69,11 @@ export default function DonorSetup({ editing = false }: { editing?: boolean }) {
     if (weightValue === 'invalid') localErrors.weightKg = ['Enter your weight in whole kilograms.']
     if (!bloodType || ageValue === 'invalid' || weightValue === 'invalid') {
       setFieldErrors(localErrors)
+      return
+    }
+    // The area name alone is not enough: alerts need the shared location. Say so once before going on without it.
+    if (!coords && !warnedNoLocation) {
+      setWarnedNoLocation(true)
       return
     }
 
@@ -151,36 +151,63 @@ export default function DonorSetup({ editing = false }: { editing?: boolean }) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2.5">
+        <section aria-labelledby="location-title" className="flex flex-col gap-2.5">
+          <div>
+            <h2 id="location-title" className="text-[13px] font-semibold">
+              Your location
+            </h2>
+            <p className="mt-1 text-[13px] text-soft">
+              Red Drop alerts you about requests within 10 km of where you share. Nobody sees your exact location.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={shareLocation}
+            disabled={locating}
+            className={
+              coords
+                ? 'flex h-12 items-center justify-center gap-2 rounded-full glass px-4 text-[14px] font-bold text-ink disabled:opacity-60'
+                : 'flex h-12 items-center justify-center gap-2 rounded-full bg-brand-tint px-4 text-[14px] font-extrabold text-brand-dark disabled:opacity-60 dark:text-brand-deep'
+            }
+          >
+            <IconPin size={18} />
+            {locating ? 'Finding your location…' : coords ? 'Location shared. Update it' : 'Share my location to get alerts'}
+          </button>
+          {coords && <Note tone="ok">We will alert you about requests near this location.</Note>}
+          {locationNote && <Note tone="warn">{locationNote}</Note>}
           <TextField
             id="location"
-            label="Location"
+            label="Area name (optional)"
             placeholder="Toul Kork, Phnom Penh"
             value={locationLabel}
             onChange={(e) => setLocationLabel(e.target.value)}
             errors={fieldErrors.locationLabel ?? fieldErrors.lat}
           />
-          <button
-            type="button"
-            onClick={shareLocation}
-            disabled={locating}
-            className="flex items-center justify-center gap-2 rounded-3xl glass px-3 py-2.5 text-[13px] font-semibold text-ink disabled:opacity-60"
-          >
-            <IconPin size={16} />
-            {locating ? 'Finding your location…' : coords ? 'Location shared. Update it' : 'Use my current location'}
-          </button>
-          {coords && <Note tone="ok">We will alert you about requests near this location.</Note>}
-          {locationNote && <Note tone="warn">{locationNote}</Note>}
-        </div>
+          <p className="-mt-1 text-xs text-soft">Shown to people. Alerts use your shared location, not this name.</p>
+        </section>
 
         <TelegramCard />
+
+        {warnedNoLocation && !coords && (
+          <Note tone="warn">
+            Without your location you won't get any alerts. Share it above, or tap the button again to go on without it.
+          </Note>
+        )}
 
         <button
           type="submit"
           disabled={submitting}
           className="mt-auto w-full rounded-full bg-brand p-4 text-[15px] font-extrabold text-white disabled:opacity-60"
         >
-          {submitting ? 'Saving…' : editing ? 'Save changes' : 'Finish setup'}
+          {submitting
+            ? 'Saving…'
+            : warnedNoLocation && !coords
+              ? editing
+                ? 'Save without location'
+                : 'Finish without location'
+              : editing
+                ? 'Save changes'
+                : 'Finish setup'}
         </button>
       </form>
     </main>

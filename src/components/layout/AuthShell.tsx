@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from '../../lib/links'
 
 const perks = [
   'Alerts for your blood type, nearby',
@@ -92,6 +93,15 @@ export function AuthShell({
               <span className="text-[15px] text-soft">{subtitle}</span>
             </div>
             {children}
+            <p className="text-center text-xs text-soft">
+              <Link to="/privacy" className="font-semibold hover:text-ink">
+                Privacy policy
+              </Link>
+              {' · '}
+              <Link to="/data-deletion" className="font-semibold hover:text-ink">
+                Delete your data
+              </Link>
+            </p>
           </div>
         </main>
       </div>
